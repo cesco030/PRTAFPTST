@@ -120,7 +120,7 @@ Without these the pages still print; the rows that need them show missing charac
      CRTSAVF FILE(QGPL/PRTAFPTST)
      CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.0.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
      ```
-3. Restore the six objects into a library of your choice:
+3. Restore the objects into a library of your choice:
    ```
    RSTOBJ OBJ(*ALL) SAVLIB(CESCO2) DEV(*SAVF) SAVF(QGPL/PRTAFPTST) RSTLIB(MYLIB)
    ```
@@ -146,7 +146,13 @@ The objects are:
 
 They come with `*PUBLIC *USE`. On a system without a user profile CESCO they belong to QDFTOWN after the restore; give them to the owner you like with `CHGOBJOWN`.
 
-**Updating:** restore the new save file over the old objects with `ALWOBJDIF(*ALL)`. **Removing:** delete the six objects and the folder `/tmp/prtafptst-<user>`.
+**Updating:** restore the new save file over the installed objects:
+```
+RSTOBJ OBJ(*ALL) SAVLIB(CESCO2) DEV(*SAVF) SAVF(QGPL/PRTAFPTST) RSTLIB(MYLIB) ALWOBJDIF(*OWNER *FILELVL)
+```
+The command ends with CPF3773 "7 objects restored. 0 not restored", after CPF3848 "7 security or data format changes occurred". That is expected: the objects keep the owner they had. (`ALWOBJDIF(*ALL)` would also need `MBROPT(*ALL)`.) If you changed the command with `CHGCMD` as above, do it again.
+
+**Removing:** delete the seven objects and the folder `/tmp/prtafptst-<user>`.
 
 ## Building from the sources
 
