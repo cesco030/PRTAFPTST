@@ -1,0 +1,660 @@
+     A*PARMS DEVTYPE(*AFPDS) UOM(*CM) PAGESIZE(29.7 21.0 *UOM)
+     A*PARMS PAGRTT(0) FONT(011) HOLD(*NO) SAVE(*NO)
+     A*PARMS USRDTA(PRTAFPTST) TEXT('PRTAFPTST - AFP print test pages')
+     A*-----------------------------------------------------------------------
+     A* PRTAFPTSTP - AFP print test pages (PRTAFPTST)
+     A*   All records use POSITION (UOM *CM, A4 sheet 21 x 29.7).
+     A*   DDS rules followed (IBM i 7.5 DDS for printer files):
+     A*   - records with BOX/LINE/ENDPAGE: no constants, POSITION fields
+     A*   - BARCODE never with FONT/CHRSIZ on the same field
+     A*   - CHRSIZ and TXTRTT on separate fields/records
+     A*   - position P-field: 5S 3P; FONT id 10A P; pointsize 4S 1P
+     A*   - FNTCHRSET/CDEFNT names 8A P (search *LIBL + font libraries)
+     A*-----------------------------------------------------------------------
+     A*
+     A* HDR - page header (box, coloured rule, titles)
+     A          R HDR                       BOX(1.000 1.000 3.400 20.000 +
+     A                                      *MEDIUM)
+     A                                      LINE(1.000 15.000 2.400 *VRT +
+     A                                      *NARROW)
+     A                                      LINE(3.600 1.000 19.000 *HRZ 0.080 +
+     A                                      (*COLOR *RGB 0 40 90))
+     A            HTITLE        50A         POSITION(1.900 1.400)
+     A                                      FONT(2305 (*POINTSIZE 16))
+     A            HSUB1         80A         POSITION(2.500 1.400)
+     A                                      FONT(2304 (*POINTSIZE 8))
+     A            HSUB2         80A         POSITION(3.000 1.400)
+     A                                      FONT(2304 (*POINTSIZE 8))
+     A            HPAGE         12A         POSITION(1.900 15.400)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A            HPRT          26A         POSITION(2.500 15.400)
+     A                                      FONT(2304 (*POINTSIZE 8))
+     A            HDATE         26A         POSITION(3.000 15.400)
+     A                                      FONT(2304 (*POINTSIZE 8))
+     A*
+     A* FTR - page footer + page eject (ENDPAGE)
+     A          R FTR                       ENDPAGE
+     A                                      LINE(28.200 1.000 19.000 *HRZ +
+     A                                      *NARROW)
+     A            FTXT         120A         POSITION(28.650 1.000)
+     A                                      FONT(2306 (*POINTSIZE 7))
+     A*
+     A* SECT - section title (position set by the program)
+     A          R SECT                      LINE(&SLY 1.000 19.000 *HRZ +
+     A                                      *NARROW)
+     A            STXT          70A         POSITION(&SY 1.000)
+     A                                      FONT(2305 (*POINTSIZE 11))
+     A            SDSC         120A         POSITION(&SDY 1.000)
+     A                                      FONT(2306 (*POINTSIZE 7))
+     A            SY             5S 3P
+     A            SLY            5S 3P
+     A            SDY            5S 3P
+     A*
+     A* FROW - palette row: variable FGID with *POINTSIZE h/w
+     A          R FROW                      LINE(&FLY 1.200 18.000 *HRZ 0.015 +
+     A                                      (*COLOR *RGB 60 60 60))
+     A            FLBL          40A         POSITION(&FY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            FPRP          14A         POSITION(&FY 5.450)
+     A                                      FONT(2306 (*POINTSIZE 6))
+     A            FSMP          48A         POSITION(&FY 7.000)
+     A                                      FONT(&FFNT +
+     A                                      (*POINTSIZE &FPS &FPW))
+     A            FFNT          10A  P
+     A            FPS            4S 1P
+     A            FPW            4S 1P
+     A            FY             5S 3P
+     A            FLY            5S 3P
+     A*
+     A* NROW - palette row: fixed-pitch FGID (no *POINTSIZE)
+     A          R NROW                      LINE(&NLY 1.200 18.000 *HRZ 0.015 +
+     A                                      (*COLOR *RGB 60 60 60))
+     A            NLBL          40A         POSITION(&NY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            NPRP          14A         POSITION(&NY 5.450)
+     A                                      FONT(2306 (*POINTSIZE 6))
+     A            NSMP          48A         POSITION(&NY 7.000)
+     A                                      FONT(&NFNT)
+     A            NFNT          10A  P
+     A            NY             5S 3P
+     A            NLY            5S 3P
+     A*
+     A* CROW - font character set + code page (FNTCHRSET)
+     A          R CROW                      LINE(&CLY 1.200 18.000 *HRZ 0.015 +
+     A                                      (*COLOR *RGB 60 60 60))
+     A            CLBL          40A         POSITION(&CY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            CPRP          14A         POSITION(&CY 5.450)
+     A                                      FONT(2306 (*POINTSIZE 6))
+     A            CSMP          48A         POSITION(&CY 7.000)
+     A                                      FNTCHRSET(&CCS &CCP +
+     A                                      (*POINTSIZE &CPS &CPW))
+     A            CCS            8A  P
+     A            CCP            8A  P
+     A            CPS            4S 1P
+     A            CPW            4S 1P
+     A            CY             5S 3P
+     A            CLY            5S 3P
+     A*
+     A* DROW - coded font (CDEFNT)
+     A          R DROW                      LINE(&DLY 1.200 18.000 *HRZ 0.015 +
+     A                                      (*COLOR *RGB 60 60 60))
+     A            DLBL          40A         POSITION(&DY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            DPRP          14A         POSITION(&DY 5.450)
+     A                                      FONT(2306 (*POINTSIZE 6))
+     A            DSMP          48A         POSITION(&DY 7.000)
+     A                                      CDEFNT(&DCF)
+     A            DCF            8A  P
+     A            DY             5S 3P
+     A            DLY            5S 3P
+     A*
+     A* TROW - palette row: TrueType font by name (FONTNAME), UTF-16 sample
+     A          R TROW                      LINE(&TLY 1.200 18.000 *HRZ 0.015 +
+     A                                      (*COLOR *RGB 60 60 60))
+     A            TLBL          40A         POSITION(&TY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            TPRP          14A         POSITION(&TY 5.450)
+     A                                      FONT(2306 (*POINTSIZE 6))
+     A            TSMP          48G         POSITION(&TY 7.000)
+     A                                      FONTNAME(&TFNT (*POINTSIZE &TPS))
+     A                                      CCSID(1200 *NOCONVERT)
+     A            TFNT          32A  P
+     A            TPS            4S 1P
+     A            TY             5S 3P
+     A            TLY            5S 3P
+     A*
+     A* PROW - point size ladder (variable font, size and position)
+     A          R PROW
+     A            PTXT          14A         POSITION(&PY &PX)
+     A                                      FONT(&PFNT (*POINTSIZE &PPS))
+     A            PFNT          10A  P
+     A            PPS            4S 1P
+     A            PY             5S 3P
+     A            PX             5S 3P
+     A*
+     A* LBL - generic 7 pt label
+     A          R LBL
+     A            LTXT          40A         POSITION(&LY &LX)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            LY             5S 3P
+     A            LX             5S 3P
+     A*
+     A* HLINE / VLINE - generic lines (variable position/length/width)
+     A          R HLINE                     LINE(&HLY &HLX &HLL *HRZ &HLW)
+     A            HLY            5S 3P
+     A            HLX            5S 3P
+     A            HLL            5S 3P
+     A            HLW            5S 3P
+     A          R VLINE                     LINE(&VLY &VLX &VLL *VRT &VLW)
+     A            VLY            5S 3P
+     A            VLX            5S 3P
+     A            VLL            5S 3P
+     A            VLW            5S 3P
+     A*
+     A* ATTR1 - UNDERLINE, HIGHLIGHT, EDTCDE
+     A          R ATTR1
+     A            A1NOR         26A         POSITION(5.900 1.200)
+     A                                      FONT(2304 (*POINTSIZE 11))
+     A            A1UND         26A         POSITION(5.900 7.400)
+     A                                      FONT(2304 (*POINTSIZE 11))
+     A                                      UNDERLINE
+     A            A1HIG         26A         POSITION(5.900 13.600)
+     A                                      FONT(2304 (*POINTSIZE 11))
+     A                                      HIGHLIGHT
+     A            A1UHB         30A         POSITION(6.800 1.200)
+     A                                      FONT(2305 (*POINTSIZE 11))
+     A                                      UNDERLINE
+     A                                      HIGHLIGHT
+     A            A1EDJ         15S 2       POSITION(6.800 9.000)
+     A                                      FONT(416 (*POINTSIZE 10))
+     A                                      EDTCDE(J)
+     A            A1DTE          8S 0       POSITION(6.800 15.200)
+     A                                      FONT(416 (*POINTSIZE 10))
+     A                                      EDTCDE(Y)
+     A*
+     A* ATTR2 - CHRSIZ (character expansion, IPDS only) font 011
+     A          R ATTR2
+     A            A2C12         10A         POSITION(8.900 1.200)
+     A                                      FONT(11)
+     A                                      CHRSIZ(1 2)
+     A            A2C21         10A         POSITION(8.900 4.400)
+     A                                      FONT(11)
+     A                                      CHRSIZ(2 1)
+     A            A2C22         10A         POSITION(8.900 10.400)
+     A                                      FONT(11)
+     A                                      CHRSIZ(2 2)
+     A            A2C33          6A         POSITION(10.100 1.200)
+     A                                      FONT(11)
+     A                                      CHRSIZ(3 3)
+     A            A2C44          4A         POSITION(10.100 7.000)
+     A                                      FONT(11)
+     A                                      CHRSIZ(4 4)
+     A*
+     A* ATTR3 - text rotation TXTRTT 0/90/180/270 around a cross
+     A          R ATTR3                     BOX(13.300 1.200 18.100 9.200 +
+     A                                      *NARROW)
+     A                                      LINE(15.700 1.200 8.000 *HRZ 0.010)
+     A                                      LINE(13.300 5.200 4.800 *VRT 0.010)
+     A                                      LINE(15.550 5.230 0.240 *HRZ 0.010 +
+     A                                      (*COLOR RED))
+     A                                      LINE(15.430 5.350 0.240 *VRT 0.010 +
+     A                                      (*COLOR RED))
+     A                                      LINE(15.850 5.580 0.240 *HRZ 0.010 +
+     A                                      (*COLOR RED))
+     A                                      LINE(15.730 5.700 0.240 *VRT 0.010 +
+     A                                      (*COLOR RED))
+     A                                      LINE(15.850 4.930 0.240 *HRZ 0.010 +
+     A                                      (*COLOR RED))
+     A                                      LINE(15.730 5.050 0.240 *VRT 0.010 +
+     A                                      (*COLOR RED))
+     A                                      LINE(15.550 4.580 0.240 *HRZ 0.010 +
+     A                                      (*COLOR RED))
+     A                                      LINE(15.430 4.700 0.240 *VRT 0.010 +
+     A                                      (*COLOR RED))
+     A            A3R0          10A         POSITION(15.550 5.350)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      TXTRTT(0)
+     A            A3R90         10A         POSITION(15.850 5.700)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      TXTRTT(90)
+     A            A3R180        10A         POSITION(15.850 5.050)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      TXTRTT(180)
+     A            A3R270        10A         POSITION(15.550 4.700)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      TXTRTT(270)
+     A*
+     A* ATTR4 - COLOR: named, *RGB, *CMYK, *CIELAB, *HIGHLIGHT
+     A          R ATTR4
+     A            A4N1           3A         POSITION(14.000 10.000)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(BLK)
+     A            A4N2           3A         POSITION(14.000 11.150)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(BLU)
+     A            A4N3           3A         POSITION(14.000 12.300)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(BRN)
+     A            A4N4           3A         POSITION(14.000 13.450)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(GRN)
+     A            A4N5           3A         POSITION(14.000 14.600)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(PNK)
+     A            A4N6           3A         POSITION(14.000 15.750)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(RED)
+     A            A4N7           3A         POSITION(14.000 16.900)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(TRQ)
+     A            A4N8           3A         POSITION(14.000 18.050)
+     A                                      FONT(2305 (*POINTSIZE 12))
+     A                                      COLOR(YLW)
+     A            A4R1          12A         POSITION(14.900 9.800)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*RGB 100 0 0)
+     A            A4R2          12A         POSITION(14.900 12.200)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*RGB 0 70 0)
+     A            A4R3          12A         POSITION(14.900 14.600)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*RGB 0 0 100)
+     A            A4R4          12A         POSITION(14.900 17.000)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*RGB 50 50 50)
+     A            A4C1          12A         POSITION(15.800 9.800)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*CMYK 100 0 0 0)
+     A            A4C2          12A         POSITION(15.800 12.200)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*CMYK 0 100 0 0)
+     A            A4C3          12A         POSITION(15.800 14.600)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*CMYK 0 0 100 0)
+     A            A4C4          12A         POSITION(15.800 17.000)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*CMYK 0 0 0 100)
+     A            A4L1          12A         POSITION(16.700 9.800)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*CIELAB 50.00 60 40)
+     A            A4L2          12A         POSITION(16.700 12.200)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*CIELAB 60.00 -50 50)
+     A            A4H1          12A         POSITION(16.700 14.600)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*HIGHLIGHT 1 100)
+     A            A4H2          12A         POSITION(16.700 17.000)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A                                      COLOR(*HIGHLIGHT 1 40)
+     A*
+     A* LSPEC - *NARROW/*MEDIUM/*WIDE widths and coloured lines
+     A          R LSPEC                     LINE(5.600 1.200 8.000 *HRZ *NARROW)
+     A                                      LINE(6.200 1.200 8.000 *HRZ *MEDIUM)
+     A                                      LINE(6.800 1.200 8.000 *HRZ *WIDE)
+     A                                      LINE(5.200 12.000 3.600 *VRT +
+     A                                      *NARROW)
+     A                                      LINE(5.200 12.800 3.600 *VRT +
+     A                                      *MEDIUM)
+     A                                      LINE(5.200 13.600 3.600 *VRT *WIDE)
+     A                                      LINE(5.200 16.800 3.600 *VRT 0.100 +
+     A                                      (*COLOR *RGB 100 0 0))
+     A                                      LINE(5.200 17.400 3.600 *VRT 0.100 +
+     A                                      (*COLOR RED))
+     A                                      LINE(5.200 18.000 3.600 *VRT 0.100 +
+     A                                      (*COLOR BLU))
+     A                                      LINE(5.200 18.600 3.600 *VRT 0.100 +
+     A                                      (*COLOR *HIGHLIGHT 1 50))
+     A*
+     A* BOXES - nested boxes with different widths and coloured boxes
+     A          R BOXES                     BOX(15.200 1.200 19.600 7.200 +
+     A                                      *NARROW)
+     A                                      BOX(15.600 1.600 19.200 6.800 +
+     A                                      *MEDIUM)
+     A                                      BOX(16.000 2.000 18.800 6.400 *WIDE)
+     A                                      BOX(16.400 2.400 18.400 6.000 0.100)
+     A                                      BOX(16.800 2.800 18.000 5.600 0.200)
+     A                                      BOX(15.200 7.500 16.500 8.600 +
+     A                                      *WIDE +
+     A                                      (*COLOR *RGB 100 0 0))
+     A                                      BOX(16.750 7.500 18.050 8.600 +
+     A                                      *WIDE +
+     A                                      (*COLOR *RGB 0 70 0))
+     A                                      BOX(18.300 7.500 19.600 8.600 +
+     A                                      *WIDE +
+     A                                      (*COLOR *RGB 0 0 100))
+     A                                      BOX(15.200 8.900 16.500 10.000 +
+     A                                      *WIDE (*COLOR RED))
+     A                                      BOX(16.750 8.900 18.050 10.000 +
+     A                                      *WIDE (*COLOR GRN))
+     A                                      BOX(18.300 8.900 19.600 10.000 +
+     A                                      *WIDE (*COLOR BLU))
+     A*
+     A* TABLE - document-style grid with text and edited numbers
+     A          R TABLE                     BOX(15.200 10.200 19.600 19.200 +
+     A                                      *MEDIUM)
+     A                                      LINE(15.900 10.200 9.000 *HRZ +
+     A                                      *MEDIUM)
+     A                                      LINE(16.825 10.200 9.000 *HRZ +
+     A                                      *NARROW)
+     A                                      LINE(17.750 10.200 9.000 *HRZ +
+     A                                      *NARROW)
+     A                                      LINE(18.675 10.200 9.000 *HRZ +
+     A                                      *NARROW)
+     A                                      LINE(15.200 12.400 4.400 *VRT +
+     A                                      *NARROW)
+     A                                      LINE(15.200 15.600 4.400 *VRT +
+     A                                      *NARROW)
+     A                                      LINE(15.200 16.800 4.400 *VRT +
+     A                                      *NARROW)
+     A            THCOD         10A         POSITION(15.700 10.400)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A            THDES         16A         POSITION(15.700 12.600)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A            THQTA          6A         POSITION(15.700 15.750)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A            THIMP         10A         POSITION(15.700 16.950)
+     A                                      FONT(2305 (*POINTSIZE 9))
+     A            T1COD         10A         POSITION(16.500 10.400)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T1DES         20A         POSITION(16.500 12.600)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T1QTA          5S 0       POSITION(16.500 15.750)
+     A                                      FONT(416 (*POINTSIZE 9))
+     A                                      EDTCDE(3)
+     A            T1IMP          9S 2       POSITION(16.500 16.900)
+     A                                      FONT(416 (*POINTSIZE 8))
+     A                                      EDTCDE(2)
+     A            T2COD         10A         POSITION(17.425 10.400)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T2DES         20A         POSITION(17.425 12.600)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T2QTA          5S 0       POSITION(17.425 15.750)
+     A                                      FONT(416 (*POINTSIZE 9))
+     A                                      EDTCDE(3)
+     A            T2IMP          9S 2       POSITION(17.425 16.900)
+     A                                      FONT(416 (*POINTSIZE 8))
+     A                                      EDTCDE(2)
+     A            T3COD         10A         POSITION(18.350 10.400)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T3DES         20A         POSITION(18.350 12.600)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T3QTA          5S 0       POSITION(18.350 15.750)
+     A                                      FONT(416 (*POINTSIZE 9))
+     A                                      EDTCDE(3)
+     A            T3IMP          9S 2       POSITION(18.350 16.900)
+     A                                      FONT(416 (*POINTSIZE 8))
+     A                                      EDTCDE(2)
+     A            T4COD         10A         POSITION(19.275 10.400)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T4DES         20A         POSITION(19.275 12.600)
+     A                                      FONT(2304 (*POINTSIZE 9))
+     A            T4QTA          5S 0       POSITION(19.275 15.750)
+     A                                      FONT(416 (*POINTSIZE 9))
+     A                                      EDTCDE(3)
+     A            T4IMP          9S 2       POSITION(19.275 16.900)
+     A                                      FONT(416 (*POINTSIZE 8))
+     A                                      EDTCDE(2)
+     A*
+     A* WEDGE - grey scale and colour patches (LINE 0.45 cm wide)
+     A*   row 1: *RGB greys (PT3 extended colour: PSF/IPDS and PDF, NOT HPT)
+     A*   row 2: same greys as a JPEG image (record IMG, HPT too)
+     A*   row 3: *RGB/*CMYK/*CIELAB/*HIGHLIGHT colours (PT3: NOT HPT)
+     A*   row 4: 8 named colours BLK..YLW (PT1: work with HPT too)
+     A          R WEDGE                     LINE(21.050 1.200 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 100 100 100))
+     A                                      LINE(21.050 2.800 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 90 90 90))
+     A                                      LINE(21.050 4.400 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 80 80 80))
+     A                                      LINE(21.050 6.000 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 70 70 70))
+     A                                      LINE(21.050 7.600 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 60 60 60))
+     A                                      LINE(21.050 9.200 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 50 50 50))
+     A                                      LINE(21.050 10.800 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *RGB 40 40 40))
+     A                                      LINE(21.050 12.400 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *RGB 30 30 30))
+     A                                      LINE(21.050 14.000 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *RGB 20 20 20))
+     A                                      LINE(21.050 15.600 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *RGB 10 10 10))
+     A                                      LINE(21.050 17.200 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *RGB 0 0 0))
+     A                                      LINE(22.600 1.200 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 100 0 0))
+     A                                      LINE(22.600 2.800 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 0 100 0))
+     A                                      LINE(22.600 4.400 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *RGB 0 0 100))
+     A                                      LINE(22.600 6.000 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *CMYK 100 0 0 0))
+     A                                      LINE(22.600 7.600 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *CMYK 0 100 0 0))
+     A                                      LINE(22.600 9.200 1.500 *HRZ 0.450 +
+     A                                      (*COLOR *CMYK 0 0 100 0))
+     A                                      LINE(22.600 10.800 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *CMYK 0 0 0 100))
+     A                                      LINE(22.600 12.400 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *CIELAB 50.00 60 40))
+     A                                      LINE(22.600 14.000 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *HIGHLIGHT 1 100))
+     A                                      LINE(22.600 15.600 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR *HIGHLIGHT 1 50))
+     A                                      LINE(23.450 1.200 1.500 *HRZ 0.450 +
+     A                                      (*COLOR BLK))
+     A                                      LINE(23.450 2.800 1.500 *HRZ 0.450 +
+     A                                      (*COLOR BLU))
+     A                                      LINE(23.450 4.400 1.500 *HRZ 0.450 +
+     A                                      (*COLOR BRN))
+     A                                      LINE(23.450 6.000 1.500 *HRZ 0.450 +
+     A                                      (*COLOR GRN))
+     A                                      LINE(23.450 7.600 1.500 *HRZ 0.450 +
+     A                                      (*COLOR PNK))
+     A                                      LINE(23.450 9.200 1.500 *HRZ 0.450 +
+     A                                      (*COLOR RED))
+     A                                      LINE(23.450 10.800 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR TRQ))
+     A                                      LINE(23.450 12.400 1.500 *HRZ +
+     A                                      0.450 +
+     A                                      (*COLOR YLW))
+     A                                      BOX(20.950 1.050 21.600 18.750 +
+     A                                      *NARROW)
+     A            WG01           9A         POSITION(22.400 1.200)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG02           9A         POSITION(22.400 2.800)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG03           9A         POSITION(22.400 4.400)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG04           9A         POSITION(22.400 6.000)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG05           9A         POSITION(22.400 7.600)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG06           9A         POSITION(22.400 9.200)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG07           9A         POSITION(22.400 10.800)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG08           9A         POSITION(22.400 12.400)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG09           9A         POSITION(22.400 14.000)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG10           9A         POSITION(22.400 15.600)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WG11           9A         POSITION(22.400 17.200)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP01           9A         POSITION(23.300 1.200)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP02           9A         POSITION(23.300 2.800)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP03           9A         POSITION(23.300 4.400)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP04           9A         POSITION(23.300 6.000)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP05           9A         POSITION(23.300 7.600)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP06           9A         POSITION(23.300 9.200)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP07           9A         POSITION(23.300 10.800)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP08           9A         POSITION(23.300 12.400)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP09           9A         POSITION(23.300 14.000)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            CP10           9A         POSITION(23.300 15.600)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC01           9A         POSITION(24.150 1.200)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC02           9A         POSITION(24.150 2.800)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC03           9A         POSITION(24.150 4.400)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC04           9A         POSITION(24.150 6.000)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC05           9A         POSITION(24.150 7.600)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC06           9A         POSITION(24.150 9.200)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC07           9A         POSITION(24.150 10.800)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            NC08           9A         POSITION(24.150 12.400)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WR1           10A         POSITION(21.400 18.850)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WR2           10A         POSITION(22.100 18.850)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WR3           10A         POSITION(22.950 18.850)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            WR4           10A         POSITION(23.800 18.850)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A*
+     A* BC1D - 1D bar code: CODE128 h 1.2 cm, module 0.010 in, HRI
+     A          R BC1D
+     A            B1LBL         40A         POSITION(25.550 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            B1DTA         24A         POSITION(25.800 1.200)
+     A                                      BARCODE(CODE128 (1.20 *UOM) +
+     A                                      *HRZ *HRI X'02' (*WIDTH 0.010))
+     A*
+     A* BC2D - 2D bar code: QR Code, ECC M, automatic version
+     A          R BC2D
+     A            B2LBL         40A         POSITION(25.850 10.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            B2LB2         40A         POSITION(26.250 10.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            B2DTA        120A         POSITION(25.550 16.200)
+     A                                      BARCODE(QRCODE 1 *HRZ X'02' +
+     A                                      (*WIDTH 0.025) +
+     A                                      (*QRCODE 0 1 *CONVERT(1) *TRIM))
+     A*
+     A* BCX1..BCX6 - extra bar codes (parameter EXTRA = Y)
+     A          R BCX1
+     A            X1LBL         40A         POSITION(5.800 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            X1DTA         20A         POSITION(6.100 1.200)
+     A                                      BARCODE(CODE3OF9 (1.00 *UOM) +
+     A                                      *HRI *AST X'01' (*WIDTH 0.010) +
+     A                                      (*RATIO 2.50))
+     A          R BCX2
+     A            X2LBL         40A         POSITION(5.800 11.000)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            X2DTA         12S 0       POSITION(6.100 11.000)
+     A                                      BARCODE(EAN13 (1.50 *UOM) +
+     A                                      *HRI X'00' (*WIDTH 0.013))
+     A          R BCX3
+     A            X3LBL         40A         POSITION(9.400 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            X3DTA         60A         POSITION(9.800 1.200)
+     A                                      BARCODE(DATAMATRIX +
+     A                                      (*WIDTH 0.020) +
+     A                                      (*DATAMATRIX *DFT *DFT *TRIM))
+     A          R BCX4
+     A            X4LBL         40A         POSITION(9.400 7.000)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            X4DTA         60A         POSITION(9.800 7.000)
+     A                                      BARCODE(PDF417 X'00' +
+     A                                      (*WIDTH 0.010) +
+     A                                      (*PDF417 4 *MIN 2 *TRIM))
+     A          R BCX5
+     A            X5LBL         40A         POSITION(9.400 14.600)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            X5DTA        120A         POSITION(9.800 14.600)
+     A                                      BARCODE(QRCODE 1 *HRZ X'02' +
+     A                                      (*WIDTH 0.020) +
+     A                                      (*QRCODE 0 3 *CONVERT(1) *TRIM))
+     A          R BCX6
+     A            X6LBL         40A         POSITION(14.600 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            X6DTA         14S 0       POSITION(14.900 1.200)
+     A                                      BARCODE(INTERL2OF5 (1.20 *UOM) +
+     A                                      *HRI X'01' (*WIDTH 0.013) +
+     A                                      (*RATIO 2.50))
+     A*
+     A* IMG - IFS image (AFPRSC *JFIF / *TIFF) with variable size,
+     A*       rotation, folder and mapping
+     A          R IMG                       AFPRSC(&IMNAM &IMTYP &IMY &IMX +
+     A                                      (*SIZE &IMW &IMH) (*ROTATION +
+     A                                      &IMROT) (*PATH &IMPTH) (*MAPOPT +
+     A                                      &IMMAP))
+     A            IMNAM         64A  P
+     A            IMTYP         10A  P
+     A            IMY            5S 3P
+     A            IMX            5S 3P
+     A            IMW            5S 3P
+     A            IMH            5S 3P
+     A            IMROT          3S 0P
+     A            IMPTH        128A  P
+     A            IMMAP          3A  P
+     A*
+     A* GBOX - generic box (variable corners and width)
+     A          R GBOX                      BOX(&GBY1 &GBX1 &GBY2 &GBX2 &GBW)
+     A            GBY1           5S 3P
+     A            GBX1           5S 3P
+     A            GBY2           5S 3P
+     A            GBX2           5S 3P
+     A            GBW            5S 3P
+     A*
+     A* UROW/UROWU/UROWR - UTF-16 text (CCSID 1200) with TrueType fonts
+     A*   UROW  = plain layout; UROWU = UNISCRIPT (ICU: shaping, bidi);
+     A*   UROWR = UNISCRIPT + right alignment for RTL text (*ALTIPOS)
+     A          R UROW
+     A            ULBL          40A         POSITION(&UY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            UTXT          30G         POSITION(&UY 5.000)
+     A                                      FONTNAME(&UFNT (*POINTSIZE &UPS))
+     A                                      CCSID(1200 *NOCONVERT)
+     A            UFNT          32A  P
+     A            UPS            4S 1P
+     A            UY             5S 3P
+     A          R UROWU
+     A            VLBL          40A         POSITION(&VY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            VTXT          30G         POSITION(&VY 5.000)
+     A                                      FONTNAME(&VFNT (*POINTSIZE &VPS))
+     A                                      CCSID(1200 *NOCONVERT)
+     A                                      UNISCRIPT(*NORMALIZE)
+     A            VFNT          32A  P
+     A            VPS            4S 1P
+     A            VY             5S 3P
+     A          R UROWR
+     A            WLBL          40A         POSITION(&WY 1.200)
+     A                                      FONT(2304 (*POINTSIZE 7))
+     A            WTXT          30G         POSITION(&WY 5.000)
+     A                                      FONTNAME(&WFNT (*POINTSIZE &WPS))
+     A                                      CCSID(1200 *NOCONVERT)
+     A                                      UNISCRIPT((*PARDIR *CALC) +
+     A                                      (*ALTIPOS 19.000))
+     A            WFNT          32A  P
+     A            WPS            4S 1P
+     A            WY             5S 3P

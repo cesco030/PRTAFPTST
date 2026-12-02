@@ -1,0 +1,30 @@
+      *=================================================================
+      * PRTAFPTSTH - options passed by PRTAFPTSTR to the print engine
+      *              PRTAFPTSTE (third parameter)
+      * Part of PRTAFPTST (https://github.com/cesco030/PRTAFPTST), MIT.
+      *=================================================================
+       dcl-ds prtAfpOpt_t qualified template;
+         // output queue: library (*LIBL) - the name is parm 1
+         outqLib   char(10);
+         // sections to print: 'Y' / 'N'
+         secPal    char(1);
+         secRes    char(1);
+         secAttr   char(1);
+         secGraf   char(1);
+         secImg    char(1);
+         // spooled file attributes
+         copies    zoned(3:0);
+         hold      char(1);
+         duplex    char(7);
+         // IFS folder of the test images, sample text of the palette
+         // (sample: bytes of CCSID 1144, never converted on the way)
+         imgDir    char(128);
+         sampleTxt char(48) ccsid(*hex);
+         // engine result: '0' = ok, 'E' = error (see msg)
+         rc        char(1);
+         msg       char(78);
+         // Unicode / international page: 'Y' / 'N'
+         secUni    char(1);
+         // code page of system value QCHRID (0 = 1144)
+         sysCp     zoned(5:0);
+       end-ds;

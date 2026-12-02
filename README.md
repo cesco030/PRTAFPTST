@@ -1,0 +1,191 @@
+# PRTAFPTST - AFP / DDS print quality test for IBM i
+
+> **Download:** the newest package is on the [latest release page](https://github.com/cesco030/PRTAFPTST/releases/latest). It is one save file, `prtafptst-<version>-objects.savf`. To use it, see [Installing](#installing).
+> **Example output:** [samples/prtafptst-sample.pdf](samples/prtafptst-sample.pdf), the 10 pages exactly as the IBM i PDF transform made them.
+
+PRTAFPTST prints a set of test pages from one externally described printer file (`DEVTYPE(*AFPDS)`, DDS keywords only, no PDF library and no third-party code). Use it to see what your printers, the print transforms and the IBM i PDF conversion really do with:
+
+- fonts
+- text attributes
+- colours
+- lines and boxes
+- bar codes
+- images
+- Unicode text
+
+You get a reference sheet for designing DDS forms such as invoices, labels and reports. You also get a quick check whenever a printer, a printer driver or a PTF level changes.
+
+![The 10 test pages](docs/img/pages-overview.png)
+
+*The 10 pages of `PRTAFPTST SECTIONS(*ALL)`, converted to PDF on PUB400.COM with `CPYSPLF ... WSCST(*PDF)`. They are rendered here without Asian fonts, so the Chinese, Japanese and Korean rows of page 9 are empty; see [Things the pages showed](#things-the-pages-showed).*
+
+## What is printed
+
+| Section (`SECTIONS`) | Pages | What it tests |
+|---|---|---|
+| `*PALETTE` | 1-3 | `FONT(fgid)`: fixed pitch 10/12/15/17 cpi, proportional, typographic and scalable outline FGIDs with `*POINTSIZE` height/width. TrueType fonts of option 43 with `FONTNAME` (WT Sans/Serif/Duo/ME). Every row shows the FGID, its name, its properties and your sample text. |
+| `*RESOURCES` | 3-4 | `FNTCHRSET` raster sets and the outline set CZ6200 with an explicit code page. `CDEFNT` coded fonts of QFNTCPL. |
+| `*ATTR` | 5 | `UNDERLINE`, `HIGHLIGHT`, `EDTCDE`, `CHRSIZ`, `TXTRTT` 0/90/180/270, `COLOR` (named, `*RGB`, `*CMYK`, `*CIELAB`, `*HIGHLIGHT`), point sizes 6-30. |
+| `*GRAPHICS` | 6 | `LINE` widths and colours, an 18 cm ruler in mm, resolution gratings, nested and coloured `BOX`, a grid table like a document, grey scale and colour patches, `BARCODE` CODE128 and QR Code. |
+| `*IMAGES` | 7 | `AFPRSC`: a b/w TIFF G4 logo, a colour JPEG logo (scaled, rotated, tiny) and a 300 dpi colour test chart. The images come with the tool. |
+| `*UNICODE` | 8-9 | UTF-16 fields (CCSID 1200) with `FONTNAME`: Latin, Greek, Cyrillic, Arabic and Hebrew with and without `UNISCRIPT`, Chinese, Japanese, Korean, Hindi, Thai, combining marks, emoji, plus optional user fonts. |
+| `*BARCODES` | 10 | CODE39, EAN13, DATAMATRIX, PDF417, QR Code level H, interleaved 2 of 5. |
+
+Every page has a header with the job, the output queue and the time, and a footer line that tells you whether the bottom margin survived. Print at 100 %, not "fit to page".
+
+| Page 1 - FGID palette | Page 5 - attributes and colours | Page 6 - graphics and bar codes |
+|---|---|---|
+| [![page 1](docs/img/page-01.png)](docs/img/page-01.png) | [![page 5](docs/img/page-05.png)](docs/img/page-05.png) | [![page 6](docs/img/page-06.png)](docs/img/page-06.png) |
+| **Page 7 - images (AFPRSC)** | **Page 8 - Unicode** | **Page 10 - extra bar codes** |
+| [![page 7](docs/img/page-07.png)](docs/img/page-07.png) | [![page 8](docs/img/page-08.png)](docs/img/page-08.png) | [![page 10](docs/img/page-10.png)](docs/img/page-10.png) |
+
+## Use cases
+
+- **Pick or set up a printer.** Print the pages on each printer and compare. An IPDS printer driven by PSF (`AFP(*YES)`) gets the AFP data itself. A PCL printer gets pages that Host Print Transform rasterised, and only eight named colours survive there. The panel shows which of the two a queue leads to before you print.
+- **Design DDS forms.** Before you lay out an invoice, a picking list or a label, check:
+  - which FGID really looks like what;
+  - how big 8 pt is;
+  - whether a 0.010 cm line still shows;
+  - how a box in `*CMYK` colour comes out.
+
+  The DDS source of the pages (`src/PRTAFPTSTP.dds`) is a working example for every keyword it uses.
+- **Check the PDF you send to customers.** `CPYSPLF WSCST(*PDF)` (Transform Services) is not a printer, and the pages show the difference:
+  - fonts are substituted or embedded;
+  - `UNISCRIPT` and `CHRSIZ` are ignored;
+  - the file grows with the TrueType fonts it embeds.
+- **Unicode and international text.** See which scripts the WT fonts of option 43 cover on your system. The pages show that right-to-left text and Indic scripts need `UNISCRIPT` on a printer, and how pre-shaped Arabic gets through to the PDF.
+- **Bar codes.** Scan every symbology with your readers before you put one on a label.
+- **After a change.** Print a reference set before and after a new printer, a new driver (`MFRTYPMDL`, WSCST), new PTFs or an OS upgrade, and compare.
+- **Without paper.** Preview what Host Print Transform would send to an HP printer: `OVRPRTF FILE(PRTAFPTSTP) TOSTMF('/home/me/hp.tif') WSCST(QSYS/QWPTIFFPB)` before `PRTAFPTST OUTQ(*JOB)` writes a 300 dpi TIFF instead of PCL.
+
+## How it looks
+
+| The panel (`PRTAFPTST`) | The command prompt (`PRTAFPTST` + F4) |
+|---|---|
+| ![Panel](docs/img/panel-main.png) | ![Command prompt](docs/img/cmd-prompt.png) |
+| **F4 on the output queue** | **F1 help on every field** |
+| ![Output queue list](docs/img/panel-outq-list.png) | ![Help](docs/img/panel-help.png) |
+
+*5250 displays on PUB400.COM. On the panel, F10 shows notes on colours and HP printers.*
+
+## Using it
+
+```
+PRTAFPTST
+```
+This shows the panel, which needs an interactive job:
+- choose the output queue (F4 lists them);
+- type Y or N for each section;
+- set copies, hold and duplex;
+- choose a PDF file if you want one.
+
+Enter checks the values and shows the kind of printer behind the queue. F6 prints.
+
+```
+PRTAFPTST OUTQ(*JOB) PDF('/home/me/afptest.pdf')
+SBMJOB CMD(PRTAFPTST OUTQ(PRT01) SECTIONS(*ATTR *GRAPHICS) COPIES(2))
+```
+With an output queue (or `*JOB`) the pages are printed at once, also in batch. The command ends with a completion message such as `Spooled file PRTAFPTSTP nbr 12 (9 pages) on QGPL/QPRINT - PDF created`, or with escape message CPF9898.
+
+| Parameter | Values |
+|---|---|
+| `OUTQ` | `*PANEL` (default), `*JOB`, or *library*/*queue* |
+| `SECTIONS` | `*STD` (default: all but `*BARCODES`, 9 pages), `*ALL`, or a list of `*PALETTE *RESOURCES *ATTR *GRAPHICS *IMAGES *UNICODE *BARCODES` |
+| `COPIES` | 1-99 |
+| `HOLD` | `*NO`, `*YES` |
+| `DUPLEX` | `*NO`, `*YES`, `*TUMBLE` |
+| `PDF` | `*NONE` or an IFS path ending in `.pdf` (made with `CPYSPLF ... WSCST(*PDF)`) |
+| `SAMPLE` | `*DFT` or up to 48 characters printed in every palette row |
+| `IMGDIR` | `*DFT` (the images that come with the tool are written to `/tmp/prtafptst-<user>`) or a folder with your own `prtafptst_logo_bw.tif`, `prtafptst_logo_color.jpg`, `prtafptst_chart.jpg`, `prtafptst_gray.jpg` |
+
+The spooled file is `PRTAFPTSTP` with user data `PRTAFPTST`. Leave `/tmp/prtafptst-<user>` in place while a spooled file with images waits on a queue. The images are read when the page is printed or converted, not when it is spooled.
+
+## Requirements
+
+- IBM i 7.4 or later, with an SQL PTF group (Db2 PTF group) recent enough for `QSYS2.IFS_WRITE_BINARY` and `QSYS2.IFS_READ_BINARY` (7.4 TR5 or later).
+- For the TrueType and Unicode rows: option 43 of 5770-SS1 (Additional Fonts).
+- For `UNISCRIPT`: option 39 (ICU).
+- For the PDF: 5770-TS1 option 1 (Transform Services).
+- For `FNTCHRSET` and `CDEFNT`: the font library QFNTCPL (5770-SS1 option 8, AFP compatibility fonts).
+
+Without these the pages still print; the rows that need them show missing characters.
+
+## Installing
+
+1. Download `prtafptst-<version>-objects.savf` from the [release page](https://github.com/cesco030/PRTAFPTST/releases/latest).
+2. Create a save file and copy the download into it in binary. Either way works:
+   - FTP in binary mode: `put prtafptst-1.0.0-objects.savf MYLIB/PRTAFPTST`;
+   - copy the file to the IFS, then run
+     ```
+     CRTSAVF FILE(QGPL/PRTAFPTST)
+     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.0.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
+     ```
+3. Restore the six objects into a library of your choice:
+   ```
+   RSTOBJ OBJ(*ALL) SAVLIB(CESCO2) DEV(*SAVF) SAVF(QGPL/PRTAFPTST) RSTLIB(MYLIB)
+   ```
+   The package was built on PUB400.COM in library CESCO2, so `SAVLIB(CESCO2)` is needed whatever library you restore into.
+4. Run it:
+   ```
+   ADDLIBLE MYLIB
+   PRTAFPTST
+   ```
+
+The command finds its program and help through the library list. To call it as `MYLIB/PRTAFPTST` without the library in the list, run once:
+```
+CHGCMD CMD(MYLIB/PRTAFPTST) PGM(MYLIB/PRTAFPTSTR) HLPPNLGRP(MYLIB/PRTAFPTST)
+```
+
+The objects are:
+- command `PRTAFPTST`;
+- programs `PRTAFPTSTR` (panel, command processing) and `PRTAFPTSTE` (print engine);
+- printer file `PRTAFPTSTP`;
+- display file `PRTAFPTSTD`;
+- table `PRTAFPTSTI` (the test images);
+- panel group `PRTAFPTST` (help).
+
+They come with `*PUBLIC *USE`. On a system without a user profile CESCO they belong to QDFTOWN after the restore; give them to the owner you like with `CHGOBJOWN`.
+
+**Updating:** restore the new save file over the old objects with `ALWOBJDIF(*ALL)`. **Removing:** delete the six objects and the folder `/tmp/prtafptst-<user>`.
+
+## Building from the sources
+
+You need the ILE RPG compiler and the SQL precompiler (5770-WDS, 5770-ST1). Put the folder `src` on the IFS, then:
+```
+QSH CMD('cd /home/me/PRTAFPTST/src && sh build.sh MYLIB')
+```
+`build.sh` must run in QShell, not the PASE shell, because it puts the library in the job's library list for the compiles.
+
+It does the following:
+- copies the DDS, the command and the help into a source file `MYLIB/PRTAFPTSRC`, which it deletes at the end (`KEEPSRC=1` keeps it);
+- creates the seven objects;
+- loads the four images of `src/img` into table `PRTAFPTSTI`;
+- ends with `PRTAFPTST built`.
+
+The programs are compiled with `TGTCCSID(1144)`, and the objects run on systems and jobs of any CCSID:
+- the panel, the help, the messages and the labels of the pages use only characters that are the same in every EBCDIC code page;
+- the accented letters, the euro and the pound of the sample text are converted at run time to the code page the print transforms use (the one of system value QCHRID);
+- the text of the TrueType and Unicode rows is converted to UTF-16.
+
+| Folder | What |
+|---|---|
+| `src` | RPG (`PRTAFPTSTE.rpgle` engine, `PRTAFPTSTR.sqlrpgle` panel and command), DDS of the printer and display files, command, help panel group, `build.sh`, the test images |
+| `tools` | the Python scripts that generated the DDS of both files (`gen_dds.py`, `gen_dspf.py`), the images (`gen_img.py`) and the UTF-16 literals of the Unicode page (`gen_uni.py`) |
+| `fonts` | how to add user TrueType fonts (emoji, GNU Unifont) and build the resource access table IBM i needs to find them: [fonts/README.md](fonts/README.md) |
+| `samples` | the sample PDF |
+| `docs/img` | the pictures of this page |
+
+## Things the pages showed
+
+What the pages show on IBM i 7.5 (PUB400.COM, Transform Services) and on HP printers through Host Print Transform:
+
+- **Host Print Transform (PCL printers)** prints only the named colours `BLK BLU BRN GRN PNK RED TRQ YLW` in colour (PTOCA "set text colour"). `*RGB`, `*CMYK`, `*CIELAB` and `*HIGHLIGHT` print black, the grey scale too. JPEG and TIFF images keep their colours. `CHRSIZ` is ignored. Every page is sent as a 300 dpi raster, so the printer's own fonts are never used.
+- **The IBM i PDF (Transform Services)**:
+  - **Fonts:** FGID fonts become the base 14 PDF fonts and are not embedded. The WT TrueType fonts are embedded whole, which is why the sample PDF is about 7 MB. Chinese, Japanese and Korean go to Adobe Asian fonts that are not embedded, so the viewer needs its Asian font pack.
+  - **Ignored keywords:** Transform Services ignores `UNISCRIPT`. Arabic, Hebrew and Hindi come out unshaped and left to right, although the same spooled file prints correctly through Host Print Transform. Pre-shaped Arabic and Hebrew (presentation forms, visual order) come out right in both.
+  - **Code page of FGID text:** for FGID fonts Transform Services uses the code page of system value QCHRID, whatever the `CHRID` of the printer file says. PRTAFPTST converts its text to that code page, and the PDF of a system with code page 273 has no euro sign in the FGID rows.
+- **Coded fonts** of QFNTCPL (`X0...`) bring their own base code page, so accented letters and the euro sign are missing there by design.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). As is, without warranty. The demo images are generated by `tools/gen_img.py` and are part of this project.

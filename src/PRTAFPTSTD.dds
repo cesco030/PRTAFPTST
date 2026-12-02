@@ -1,0 +1,214 @@
+     A*PARMS RSTDSP(*YES) DFRWRT(*YES)
+     A*---------------------------------------------------------------------
+     A* PRTAFPTSTD - panel of the AFP print test (program PRTAFPTSTR)
+     A* F1 help: help modules in panel group PRTAFPTST
+     A*---------------------------------------------------------------------
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      PRINT
+     A                                      INDARA
+     A                                      ALTHELP(CA01)
+     A                                      HELP
+     A                                      HLPTITLE('PRTAFPTST help')
+     A*
+     A* MAIN - print parameters
+     A          R MAIN                      CA03(03 'Exit')
+     A                                      CF04(04 'Queue list')
+     A                                      CA05(05 'Reset')
+     A                                      CF06(06 'Print')
+     A                                      CF10(10 'Colour notes')
+     A                                      CA12(12 'Cancel')
+     A          H                           HLPPNLGRP(PNLOUTQ PRTAFPTST)
+     A                                      HLPARA(06 002 07 079)
+     A          H                           HLPPNLGRP(PNLPRT PRTAFPTST)
+     A                                      HLPARA(08 002 09 079)
+     A          H                           HLPPNLGRP(PNLSECT PRTAFPTST)
+     A                                      HLPARA(11 002 18 044)
+     A          H                           HLPPNLGRP(PNLCOPY PRTAFPTST)
+     A                                      HLPARA(12 046 12 079)
+     A          H                           HLPPNLGRP(PNLHOLD PRTAFPTST)
+     A                                      HLPARA(13 046 13 079)
+     A          H                           HLPPNLGRP(PNLDUPLX PRTAFPTST)
+     A                                      HLPARA(14 046 15 079)
+     A          H                           HLPPNLGRP(PNLPDF PRTAFPTST)
+     A                                      HLPARA(16 046 17 079)
+     A          H                           HLPPNLGRP(PNLSAMP PRTAFPTST)
+     A                                      HLPARA(19 002 19 079)
+     A          H                           HLPPNLGRP(PNLIMG PRTAFPTST)
+     A                                      HLPARA(20 002 20 079)
+     A          H                           HLPPNLGRP(PNLPDFP PRTAFPTST)
+     A                                      HLPARA(21 002 22 079)
+     A          H                           HLPPNLGRP(PNLMAIN PRTAFPTST)
+     A                                      HLPARA(*RCD)
+     A                                  1  2'PRTAFPTST'
+     A                                      COLOR(BLU)
+     A                                  1 24'AFP / DDS print quality test'
+     A                                      DSPATR(HI)
+     A                                  1 62DATE
+     A                                      EDTCDE(Y)
+     A                                  1 72TIME
+     A                                  2  2USER
+     A                                  2 62SYSNAME
+     A                                  4  2'Type choices, press Enter to'
+     A                                  4 31'check,'
+     A                                  4 38'F6=Print.'
+     A                                  6  2'Output queue  . . . . . . . .'
+     A            OUTQ          10A  B  6 33
+     A  31                                  DSPATR(RI PC)
+     A                                  6 46'Name, *JOB, F4=List'
+     A                                      COLOR(BLU)
+     A                                  7  2'  Library . . . . . . . . . .'
+     A            OUTQL         10A  B  7 33
+     A  32                                  DSPATR(RI PC)
+     A                                  7 46'Name, *LIBL'
+     A                                      COLOR(BLU)
+     A                                  8  2'Printer . . . . . . . . . . :'
+     A            DEVINF        46A  O  8 33
+     A  50                                  COLOR(PNK)
+     A  51                                  COLOR(WHT)
+     A                                  9  2'Queue . . . . . . . . . . . :'
+     A            OQINF         46A  O  9 33
+     A                                 11  2'Sections to print (Y/N)'
+     A                                      DSPATR(HI)
+     A                                 11 46'Print options'
+     A                                      DSPATR(HI)
+     A                                 12  4'FGID font palette . . . .'
+     A            SPAL           1A  B 12 32
+     A  33                                  DSPATR(RI PC)
+     A                                 13  4'FNTCHRSET / CDEFNT  . . .'
+     A            SRES           1A  B 13 32
+     A  33                                  DSPATR(RI PC)
+     A                                 14  4'Attributes, colours, sizes'
+     A            SATT           1A  B 14 32
+     A  33                                  DSPATR(RI PC)
+     A                                 15  4'Graphics, 1D/2D bar codes'
+     A            SGRA           1A  B 15 32
+     A  33                                  DSPATR(RI PC)
+     A                                 16  4'IFS images (AFPRSC) . . .'
+     A            SIMG           1A  B 16 32
+     A  33                                  DSPATR(RI PC)
+     A                                 17  4'Extra bar codes . . . . .'
+     A            SXBC           1A  B 17 32
+     A  33                                  DSPATR(RI PC)
+     A                                 18  4'Unicode / international .'
+     A            SUNI           1A  B 18 32
+     A  33                                  DSPATR(RI PC)
+     A                                 12 48'Copies  . . . . . .'
+     A            COPIES         2Y 0B 12 70
+     A                                      EDTCDE(Z)
+     A  34                                  DSPATR(RI PC)
+     A                                 13 48'Hold spooled file .'
+     A            HOLD           1A  B 13 70
+     A  35                                  DSPATR(RI PC)
+     A                                 14 48'Duplex  . . . . . .'
+     A            DUPLEX         7A  B 14 70
+     A  36                                  DSPATR(RI PC)
+     A                                 15 48'*NO *YES *TUMBLE'
+     A                                      COLOR(BLU)
+     A                                 16 48'Also create PDF . .'
+     A            PDF            1A  B 16 70
+     A  37                                  DSPATR(RI PC)
+     A                                 17 48'Y/N (Transform Services)'
+     A                                      COLOR(BLU)
+     A                                 19  2'Font sample text  . .'
+     A            SAMPLE        48A  B 19 26
+     A                                      CHECK(LC)
+     A                                 20  2'IFS image folder  . .'
+     A            IMGDIR        54A  B 20 26
+     A                                      CHECK(LC)
+     A  38                                  DSPATR(RI PC)
+     A                                 21  2'IFS PDF file  . . . .'
+     A            PDFPTH        54A  B 21 26
+     A                                      CHECK(LC)
+     A  39                                  DSPATR(RI PC)
+     A            MSG           78A  O 23  2
+     A  60                                  COLOR(RED)
+     A N60                                  COLOR(WHT)
+     A                                 22 26'*DFT = the images that come with'
+     A                                      COLOR(BLU)
+     A                                 22 59'the tool'
+     A                                      COLOR(BLU)
+     A                                 24  2'F1=Help  F3=Exit  F4=List'
+     A                                      COLOR(BLU)
+     A                                 24 29'F5=Reset  F6=Print'
+     A                                      COLOR(BLU)
+     A                                 24 49'F10=Colour notes  F12=Cancel'
+     A                                      COLOR(BLU)
+     A*
+     A* OQSFL / OQCTL - output queue list window (F4)
+     A          R OQSFL                     SFL
+     A            OQOPT          1A  B  4  2
+     A            OQNAM         10A  O  4  5
+     A            OQLIB         10A  O  4 16
+     A            OQNF           7Y 0O  4 27
+     A                                      EDTCDE(Z)
+     A            OQTXT         26A  O  4 35
+     A          R OQCTL                     SFLCTL(OQSFL)
+     A                                      SFLSIZ(0999)
+     A                                      SFLPAG(0010)
+     A                                      WINDOW(3 8 16 62)
+     A                                      CA12(12 'Cancel')
+     A                                      OVERLAY
+     A  71                                  SFLDSP
+     A                                      SFLDSPCTL
+     A  72                                  SFLCLR
+     A  73                                  SFLEND(*MORE)
+     A          H                           HLPPNLGRP(PNLOQLST PRTAFPTST)
+     A                                      HLPARA(01 001 14 060)
+     A                                  1  2'Select output queue'
+     A                                      DSPATR(HI)
+     A                                  1 38'Enter=Select  F12=Cancel'
+     A                                      COLOR(BLU)
+     A                                  2  2'Starts with:'
+     A            OQPOS         10A  B  2 15
+     A                                  2 27'1=Select'
+     A                                      COLOR(BLU)
+     A            OQMSG         24A  O  2 37
+     A                                      COLOR(WHT)
+     A                                  3  2'Op Queue      Library'
+     A                                      DSPATR(HI)
+     A                                  3 27'  Files Description'
+     A                                      DSPATR(HI)
+     A*
+     A* INFO - notes on colours and HP printers (Host Print Transform)
+     A          R INFO                      WINDOW(2 4 19 70)
+     A                                      CA03(03 'Exit')
+     A                                      CA12(12 'Cancel')
+     A          H                           HLPPNLGRP(PNLINFO PRTAFPTST)
+     A                                      HLPARA(*RCD)
+     A                                  1  2'Colours and HP printers (PCL /'
+     A                                      DSPATR(HI)
+     A                                  1 33'HPT)'
+     A                                      DSPATR(HI)
+     A                                  3  3'HP LAN printers (*HPCOLORLJ etc.)'
+     A                                  3 37'receive PCL'
+     A                                  4  3'through Host Print Transform'
+     A                                  4 32'(HPT).'
+     A                                  5  3'HPT prints in colour ONLY the'
+     A                                  5 33'named colours:'
+     A                                  6  3'  BLK BLU BRN GRN PNK RED TRQ YLW'
+     A                                  7  3'also inside BOX/LINE (*COLOR'
+     A                                  7 32'name).'
+     A                                  8  3'*RGB, *CMYK, *CIELAB and'
+     A                                  8 28'*HIGHLIGHT (extended'
+     A                                  9  3'colour) print BLACK: the RGB grey'
+     A                                  9 37'scale too.'
+     A                                 10  3'For greys, shades and logos use'
+     A                                 10 35'JPEG or TIFF'
+     A                                 11  3'images with AFPRSC (supported by'
+     A                                 11 36'HPT 7.2+).'
+     A                                 12  3'CHRSIZ is not supported by HPT.'
+     A                                 13  3'IPDS printers (AFP *YES, PSF) and'
+     A                                 13 37'IBM i PDF'
+     A                                 14  3'(Transform Services) support all'
+     A                                 14 36'colours.'
+     A                                 15  3'The Printer line on the panel'
+     A                                 15 33'shows the mode:'
+     A                                 16  3'HPT (pink) or IPDS/PSF (white).'
+     A                                 18  2'Enter=Return  F12=Cancel'
+     A                                      COLOR(BLU)
+     A*
+     A* WAIT - processing message
+     A          R WAIT                      WINDOW(10 18 3 44)
+     A                                      FRCDTA
+     A                                  2  3'Creating spooled file...'
+     A                                      DSPATR(HI)
