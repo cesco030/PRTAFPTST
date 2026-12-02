@@ -41,4 +41,8 @@
          // pages on the page size and output bin commands sent
          outBin    zoned(5:0);
          trayBin   char(100);
+         // output bin of each tray page (0 = the bin of the file), and
+         // its text (blank = trayBin)
+         trayObn   zoned(5:0) dim(8);
+         trayBinX  char(100) dim(8);
        end-ds;

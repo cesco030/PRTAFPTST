@@ -41,6 +41,10 @@
          count int(5);
          item  int(5) dim(8);
        end-ds;
+       dcl-ds binList_t qualified template;
+         count int(5);
+         item  int(10) dim(8);
+       end-ds;
 
        dcl-pi *n;
          pOutq   char(20) options(*nopass);
@@ -54,6 +58,7 @@
          pDrawer int(5) options(*nopass);
          pTrays  likeds(trayList_t) options(*nopass);
          pOutBin int(10) options(*nopass);
+         pTrayOb likeds(binList_t) options(*nopass);
        end-pi;
 
        dcl-ds scr qualified;
@@ -75,6 +80,7 @@
          eDrw    ind pos(40);
          eTrays  ind pos(41);
          eOutBin ind pos(42);
+         eTrayOb ind pos(43);
          devWarn ind pos(50);
          devOk   ind pos(51);
          msgErr  ind pos(60);
@@ -351,6 +357,7 @@
          TRAYLS = '1 2 3';
          DRWALL = '*DFT';
          OBIN   = '*DEVD';
+         TRAYOB = '*FILE';
          if ifsExists('/home/' + lkUserL);
            PDFPTH = '/home/' + lkUserL + '/prtafptst.pdf';
          else;
@@ -448,6 +455,12 @@
          if lkParms >= 11 and pOutBin > 0;
            OBIN = %char(pOutBin);
          endif;
+         if lkParms >= 12 and pTrayOb.count > 0 and pTrayOb.item(1) > 0;
+           TRAYOB = '';
+           for i = 1 to pTrayOb.count;
+             TRAYOB = %trim(%trimr(TRAYOB) + ' ' + %char(pTrayOb.item(i)));
+           endfor;
+         endif;
        end-proc;
 
       *=================================================================
@@ -466,6 +479,7 @@
          scr.eDrw    = *off;
          scr.eTrays  = *off;
          scr.eOutBin = *off;
+         scr.eTrayOb = *off;
          scr.msgErr  = *off;
          MSG = *blanks;
        end-proc;
@@ -612,6 +626,15 @@
            scr.eTrays = *on;
            setError('Tray pages: up to 8 drawers 1-255 or *E1, '
                   + 'separated by blanks');
+         endif;
+         TRAYOB = %xlate(LOWERS : UPPERS : TRAYOB);
+         if TRAYOB = *blanks or TRAYOB = 'FILE';
+           TRAYOB = '*FILE';
+         endif;
+         if yesNo(STRY) = 'Y' and not parseTrayBins();
+           scr.eTrayOb = *on;
+           setError('Tray out bins: *FILE or up to 8 numbers 1-65535, '
+                  + 'one for each tray page');
          endif;
 
          // ---- image folder (only when images are requested)
@@ -926,6 +949,7 @@
          lkOpt.secTray   = yesNo(STRY);
          if lkOpt.secTray = 'Y';
            parseTrays();
+           parseTrayBins();
            lkOpt.trayNbr = lkTrayN;
            fillTrayCodes();
          endif;
@@ -1047,6 +1071,42 @@
            return 0;
          endif;
          return n;
+       end-proc;
+
+      *=================================================================
+      * TRAYOB -> lkOpt.trayObn (output bin of each tray page, 0 = the
+      * bin of the file); *off = not valid
+      *=================================================================
+       dcl-proc parseTrayBins;
+         dcl-pi *n ind end-pi;
+         dcl-s txt varchar(20);
+         dcl-s tok varchar(10);
+         dcl-s p   int(10);
+         dcl-s k   int(10);
+         dcl-s v   int(10);
+
+         lkOpt.trayObn(*) = 0;
+         txt = %trim(%xlate(LOWERS : UPPERS : TRAYOB));
+         if txt = '*FILE' or txt = '';
+           return *on;
+         endif;
+         txt += ' ';
+         dow %len(%trim(txt)) > 0;
+           txt = %triml(txt);
+           p = %scan(' ' : txt);
+           tok = %subst(txt : 1 : p - 1);
+           txt = %subst(txt : p);
+           if k = 8 or %check('0123456789' : tok) > 0 or %len(tok) > 5;
+             return *off;
+           endif;
+           v = %int(tok);
+           if v < 1 or v > 65535;
+             return *off;
+           endif;
+           k += 1;
+           lkOpt.trayObn(k) = v;
+         enddo;
+         return *on;
        end-proc;
 
       *=================================================================
@@ -1376,6 +1436,14 @@
          endif;
          for i = 1 to lkTrayN;
            n = lkTrayD(i);
+           lkOpt.trayBinX(i) = '';
+           if lkOpt.trayObn(i) > 0;
+             lkOpt.trayBinX(i) = binPageText(lkOpt.trayObn(i));
+           elseif lkOpt.trayObn(1) > 0 and hpt.kind = 'H' and hpt.ok;
+             // other tray pages have their own bin: not "All pages"
+             lkOpt.trayBinX(i) = 'This page (bin of the file): '
+                               + sizeBinText();
+           endif;
            if hpt.kind = 'H' and hpt.ok;
              c = hptCode(n);
              if c = '-';
@@ -1395,6 +1463,30 @@
                                + 'below';
            endif;
          endfor;
+       end-proc;
+
+      *=================================================================
+      * Text of a tray page with its own output bin (DDS OUTBIN)
+      *=================================================================
+       dcl-proc binPageText;
+         dcl-pi *n varchar(100);
+           b int(10) const;
+         end-pi;
+         dcl-s c varchar(30);
+         dcl-s r varchar(100);
+         r = 'This page: OUTBIN(' + %char(b) + ') of the record '
+           + '(DDS keyword OUTBIN)';
+         if hpt.kind = 'H' and hpt.ok;
+           c = hptCode('B' + %char(b));
+           if c = '-';
+             r += ': no table entry, nothing is sent';
+           else;
+             r += ' -> PCL ESC' + c;
+           endif;
+         elseif hpt.kind = 'I';
+           r += ' -> IPDS output bin ' + %char(b);
+         endif;
+         return r;
        end-proc;
 
       *=================================================================

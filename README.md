@@ -86,7 +86,7 @@ This shows the panel, which needs an interactive job:
 - choose the output queue (F4 lists them);
 - type Y or N for each section;
 - set copies, hold and duplex;
-- choose an output bin, a drawer for all pages and the drawers of the tray pages;
+- choose an output bin, a drawer for all pages, and the drawers and output bins of the tray pages;
 - choose a PDF file if you want one.
 
 Enter checks the values and shows the kind of printer behind the queue. For a printer with Host Print Transform it also shows the PCL paper source command of each drawer, and the page size and output bin commands the pages will get. F6 prints.
@@ -110,6 +110,7 @@ With an output queue (or `*JOB`) the pages are printed at once, also in batch. T
 | `DRAWER` | `*DFT` (the drawer of the printer file, `DRAWER(1)`), 1-255 or `*E1` (envelope): the drawer of every page except the tray pages |
 | `TRAYS` | `*STD` (drawers 1 2 3) or up to 8 drawers, 1-255 or `*E1`: one tray page for each. Giving drawers prints the tray pages even when `SECTIONS` does not name `*TRAYS` |
 | `OUTBIN` | `*DEVD` (default) or 1-65535: the output bin of the printer file |
+| `TRAYBINS` | `*FILE` (default) or up to 8 output bins, 1-65535: the output bin of each tray page, in the order of `TRAYS`, set with the record-level DDS keyword `OUTBIN` |
 | `IMGDIR` | `*DFT` (the images that come with the tool are written to `/tmp/prtafptst-<user>`) or a folder with your own `prtafptst_logo_bw.tif`, `prtafptst_logo_color.jpg`, `prtafptst_chart.jpg`, `prtafptst_gray.jpg` |
 
 The spooled file is `PRTAFPTSTP` with user data `PRTAFPTST`. Leave `/tmp/prtafptst-<user>` in place while a spooled file with images waits on a queue. The images are read when the page is printed or converted, not when it is spooled.
@@ -158,9 +159,9 @@ What this means in practice:
 Host Print Transform sends two more commands that decide where the paper comes from and where it goes, both from the same table:
 
 - **Page size**, `ESC&l<n>A`: the table has a list of sizes (`:PAGSIZE`, in 1/1440 inch) with their PCL code. On `*HP4000`, for example: A5 `&l25A`, A4 `&l26A`, A3 `&l27A`, B5 `&l45A`, B4 `&l46A`, Executive `&l1A`, Letter `&l2A`, Legal `&l3A`, Ledger `&l6A`. The command is sent only when the page size of the spooled file matches an entry: on PUB400 a page 1 mm larger than A4 still got `&l26A`, while 28 x 20 cm and a landscape A4 (`PAGESIZE(21.0 29.7)` or `PAGRTT(90)`) got no page size command at all, so the printer used its own default size. HP printers pick the tray by the page size before the paper source, so a missing size command matters most with automatic tray selection.
-- **Output bin**, `ESC&l<n>G`: `OUTBIN` of the printer file. `*DEVD` sends the table's entry 0, `ESC&l0G` (automatic). A number sends its entry: on `*HP4000` and `*HPCOLORLJ` bin *n* is `&l<n>G` (0-10 and 0-2), on `*HP5SI` bin *n* is `&l<n+1>G`. A number without an entry sends nothing. `OUTBIN` is a printer file attribute, so it applies to the whole spooled file.
+- **Output bin**, `ESC&l<n>G`: `OUTBIN` of the printer file. `*DEVD` sends the table's entry 0, `ESC&l0G` (automatic). A number sends its entry: on `*HP4000` and `*HPCOLORLJ` bin *n* is `&l<n>G` (0-10 and 0-2), on `*HP5SI` bin *n* is `&l<n+1>G`. A number without an entry sends nothing. The `OUTBIN` parameter of the printer file applies to all pages; the record-level DDS keyword `OUTBIN(n)` changes the output bin of one page, like `DRAWER` does for the paper source (it acts on a page boundary, and later records without it go back to the file's bin). `TRAYBINS` tries it on the tray pages.
 
-`PRTAFPTST ... OUTBIN(2)` prints the pages to output bin 2; the panel's message after Enter shows `PCL: page A4 = ESC&l26A, output bin 2 = ESC&l2G` for the chosen queue.
+`PRTAFPTST ... OUTBIN(2)` prints the pages to output bin 2, `PRTAFPTST OUTQ(PRT01) SECTIONS(*TRAYS) TRAYS(1 2) TRAYBINS(1 2)` sends the first tray page to bin 1 and the second to bin 2; the panel's message after Enter shows `PCL: page A4 = ESC&l26A, output bin 2 = ESC&l2G` for the chosen queue.
 
 ### Automatic tray selection (7) with your own table
 
@@ -198,11 +199,11 @@ Without these the pages still print; the rows that need them show missing charac
 
 1. Download `prtafptst-<version>-objects.savf` from the [release page](https://github.com/cesco030/PRTAFPTST/releases/latest).
 2. Create a save file and copy the download into it in binary. Either way works:
-   - FTP in binary mode: `put prtafptst-1.2.0-objects.savf MYLIB/PRTAFPTST`;
+   - FTP in binary mode: `put prtafptst-1.2.1-objects.savf MYLIB/PRTAFPTST`;
    - copy the file to the IFS, then run
      ```
      CRTSAVF FILE(QGPL/PRTAFPTST)
-     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.2.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
+     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.2.1-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
      ```
 3. Restore the objects into a library of your choice:
    ```

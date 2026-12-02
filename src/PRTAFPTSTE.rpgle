@@ -1544,8 +1544,16 @@
          else;
            TDW = %editc(%dec(%int(d) : 4 : 0) : 'X');
          endif;
-         TDDUM = ' ';
-         write TRAYD;
+         if opt.trayObn(n) > 0;
+           // record-level DDS OUTBIN: the output bin of this page only
+           TBW = TDW;
+           TBO = opt.trayObn(n);
+           TBDUM = ' ';
+           write TRAYB;
+         else;
+           TDDUM = ' ';
+           write TRAYD;
+         endif;
          startPage('Paper trays: DRAWER(' + d + ') set by the '
                  + 'record-level DDS keyword DRAWER');
          fixedPage = *on;
@@ -1568,7 +1576,11 @@
                + 'paper source command of its table (WSCST)');
          putText(10.000 : 1.200 : '2304' : 10.0 : %trim(opt.trayDev));
          putText(10.600 : 1.200 : '2305' : 12.0 : %trim(opt.trayCode(n)));
-         putText(11.200 : 1.200 : '2304' : 9.0 : %trim(opt.trayBin));
+         if opt.trayBinX(n) <> *blanks;
+           putText(11.200 : 1.200 : '2304' : 9.0 : %trim(opt.trayBinX(n)));
+         else;
+           putText(11.200 : 1.200 : '2304' : 9.0 : %trim(opt.trayBin));
+         endif;
 
          y = 12.200;
          section('The IBM tables for HP printers (RTVWSCST, IBM i 7.5)' :
@@ -1650,7 +1662,7 @@
          yy += 0.450;
          putText(yy : 1.200 : '2304' : 9.0 :
                  'the output bin comes from OUTBIN of the printer file '
-               + '(*DEVD sends ESC&l0G, automatic).');
+               + '(*DEVD sends ESC&l0G, automatic) or of the record.');
          endPage();
        end-proc;
 

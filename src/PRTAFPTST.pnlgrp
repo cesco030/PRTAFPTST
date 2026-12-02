@@ -253,6 +253,31 @@ command of its table for that number, for example ESC&amp.l2G for bin 2
 on *HP4000; numbers without an entry send nothing.  Which physical bin
 a number selects depends on the printer.
 :EPARML.
+:P.
+OUTBIN here is the printer file attribute and applies to all pages.  A
+DDS record can change it for one page with the record-level keyword
+OUTBIN; see TRAYBINS.
+:EHELP.
+.*
+:HELP NAME='PRTAFPTST/TRAYBINS'.Output bins of the tray pages (TRAYBINS) - Help
+:XH3.Output bins of the tray pages (TRAYBINS)
+:P.
+The output bin of each tray page, in the same order as the drawers of
+TRAYS: the first number is for the first tray page, and so on.  Tray
+pages without a number use the output bin of the printer file
+(OUTBIN).
+:PARML.
+:PT.:PK def.*FILE:EPK.
+:PD.
+All tray pages use the output bin of the printer file.
+:PT.1-65535
+:PD.
+The output bin of that tray page.  The page is written with the
+record-level DDS keyword OUTBIN, which changes the output bin for that
+page only, like DRAWER for the paper source.  The page shows the PCL
+output bin command the printer's Host Print Transform table sends for
+it.
+:EPARML.
 :EHELP.
 .*
 :HELP NAME='PRTAFPTST/TRAYS'.Drawers of the tray pages (TRAYS) - Help
@@ -441,10 +466,18 @@ shows the PCL commands its table sends for the page size of the pages
 (A4) and for this output bin.
 :EHELP.
 .*
+:HELP NAME=PNLTRYB.Tray out bins - Help
+:IMHELP NAME='PRTAFPTST/TRAYBINS'.
+:P.
+Type *FILE or up to 8 numbers separated by blanks, in the same order
+as the tray drawers.  Used when Paper tray pages is Y.
+:EHELP.
+.*
 :HELP NAME=PNLPDF.Also create PDF - Help
 :XH3.Also create PDF
 :P.
-Y also converts the spooled file to the PDF file named below.
+Y also converts the spooled file to the PDF file named below, with
+Transform Services (5770-TS1).
 :IMHELP NAME='PRTAFPTST/PDF'.
 :EHELP.
 .*

@@ -147,6 +147,15 @@
      A                                      FONT(2304 (*POINTSIZE 6))
      A            TDW            4A  P
      A*
+     A* TRAYB - as TRAYD, with the record-level OUTBIN(&TBO): drawer and output
+     A*         bin of that page (OUTBIN 1-65535, 5S 0)
+     A          R TRAYB                     DRAWER(&TBW)
+     A                                      OUTBIN(&TBO)
+     A            TBDUM          1A         POSITION(1.000 1.000)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            TBW            4A  P
+     A            TBO            5S 0P
+     A*
      A* TTXT - text line with variable font, size and position
      A          R TTXT
      A            TTTXT        130A         POSITION(&TTY &TTX)

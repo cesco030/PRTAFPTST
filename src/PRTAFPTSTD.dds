@@ -32,10 +32,12 @@
      A          H                           HLPPNLGRP(PNLOBIN PRTAFPTST)
      A                                      HLPARA(15 046 15 079)
      A          H                           HLPPNLGRP(PNLPDF PRTAFPTST)
-     A                                      HLPARA(16 046 17 079)
+     A                                      HLPARA(16 046 16 079)
      A          H                           HLPPNLGRP(PNLDRW PRTAFPTST)
-     A                                      HLPARA(18 046 18 079)
+     A                                      HLPARA(17 046 17 079)
      A          H                           HLPPNLGRP(PNLTRYL PRTAFPTST)
+     A                                      HLPARA(18 046 18 079)
+     A          H                           HLPPNLGRP(PNLTRYB PRTAFPTST)
      A                                      HLPARA(19 046 19 079)
      A          H                           HLPPNLGRP(PNLSAMP PRTAFPTST)
      A                                      HLPARA(20 002 20 079)
@@ -119,14 +121,15 @@
      A                                 16 48'Also create PDF . .'
      A            PDF            1A  B 16 70
      A  37                                  DSPATR(RI PC)
-     A                                 17 48'Y/N (Transform Services)'
-     A                                      COLOR(BLU)
-     A                                 18 48'Drawer, all pages .'
-     A            DRWALL         4A  B 18 70
+     A                                 17 48'Drawer, all pages .'
+     A            DRWALL         4A  B 17 70
      A  40                                  DSPATR(RI PC)
-     A                                 19 48'Tray drawers'
-     A            TRAYLS        18A  B 19 62
+     A                                 18 48'Tray drawers'
+     A            TRAYLS        18A  B 18 62
      A  41                                  DSPATR(RI PC)
+     A                                 19 48'Tray out bins'
+     A            TRAYOB        18A  B 19 62
+     A  43                                  DSPATR(RI PC)
      A                                 20  2'Font sample text  . .'
      A            SAMPLE        48A  B 20 26
      A                                      CHECK(LC)
