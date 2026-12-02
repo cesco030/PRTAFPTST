@@ -236,6 +236,25 @@ Transform sends the PCL paper source command of its table (WSCST) for
 that drawer; a PDF has no trays.
 :EHELP.
 .*
+:HELP NAME='PRTAFPTST/OUTBIN'.Output bin (OUTBIN) - Help
+:XH3.Output bin (OUTBIN)
+:P.
+The output bin of the printer that receives the pages: OUTBIN of the
+printer file.
+:PARML.
+:PT.:PK def.*DEVD:EPK.
+:PD.
+The output bin of the printer device.  Host Print Transform sends the
+entry 0 of its table, ESC&amp.l0G (automatic) on HP printers.
+:PT.1-65535
+:PD.
+An output bin number.  Host Print Transform sends the PCL output bin
+command of its table for that number, for example ESC&amp.l2G for bin 2
+on *HP4000; numbers without an entry send nothing.  Which physical bin
+a number selects depends on the printer.
+:EPARML.
+:EHELP.
+.*
 :HELP NAME='PRTAFPTST/TRAYS'.Drawers of the tray pages (TRAYS) - Help
 :XH3.Drawers of the tray pages (TRAYS)
 :P.
@@ -260,6 +279,8 @@ queue leads to a printer with Host Print Transform, the PCL paper
 source command the printer's table sends for it (the table is read
 with RTVWSCST).  Write on each sheet the tray it came out of: that is
 the answer to which drawer number selects which tray of this printer.
+The page also shows the PCL page size and output bin commands of the
+table.
 :P.
 Printer files have DRAWER(1).  A spooled file that names no drawer is
 printed with the DRAWER 1 entry of the table, not with automatic tray
@@ -357,6 +378,9 @@ Transform converts the pages to PCL; only the eight named colours
 print in colour (see F10).  SCS: the printer cannot print *AFPDS
 spooled files.
 :LI.Queue: library, number of spooled files and text of the queue.
+:LI.Data OK message: for a printer with Host Print Transform, the PCL
+page size command its table sends for the A4 pages and the output bin
+command for the output bin you chose.
 :LI.Drawers: for a printer with Host Print Transform, the PCL paper
 source command its table sends for drawers 1 to 4 and the envelope
 drawer, without the common ESC&amp.l: 1=4H means drawer 1 sends
@@ -407,6 +431,14 @@ Y keeps the spooled file held on the output queue, N releases it.
 .*
 :HELP NAME=PNLDUPLX.Duplex - Help
 :IMHELP NAME='PRTAFPTST/DUPLEX'.
+:EHELP.
+.*
+:HELP NAME=PNLOBIN.Output bin - Help
+:IMHELP NAME='PRTAFPTST/OUTBIN'.
+:P.
+After Enter, for a printer with Host Print Transform, the message line
+shows the PCL commands its table sends for the page size of the pages
+(A4) and for this output bin.
 :EHELP.
 .*
 :HELP NAME=PNLPDF.Also create PDF - Help

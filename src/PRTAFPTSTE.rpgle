@@ -183,6 +183,9 @@
        if opt.drawer <> *blanks;
          cmd += ' DRAWER(' + %trim(opt.drawer) + ')';
        endif;
+       if opt.outBin > 0;
+         cmd += ' OUTBIN(' + %char(opt.outBin) + ')';
+       endif;
        // no print text of the job over the footer
        cmd += ' PRTTXT(*BLANK) OVRSCOPE(*ACTGRPDFN)';
        monitor;
@@ -1565,12 +1568,13 @@
                + 'paper source command of its table (WSCST)');
          putText(10.000 : 1.200 : '2304' : 10.0 : %trim(opt.trayDev));
          putText(10.600 : 1.200 : '2305' : 12.0 : %trim(opt.trayCode(n)));
+         putText(11.200 : 1.200 : '2304' : 9.0 : %trim(opt.trayBin));
 
-         y = 11.700;
+         y = 12.200;
          section('The IBM tables for HP printers (RTVWSCST, IBM i 7.5)' :
                  'PCL paper source ESC&l<n>H sent for each drawer; '
                + '- = no entry in the table');
-         yy = 13.100;
+         yy = 13.600;
          putText(yy : 1.200 : '416' : 9.0 :
                  'MFRTYPMDL                  DRAWER 1  DRAWER 2  '
                + 'DRAWER 3  DRAWER 4  *E1');
@@ -1600,11 +1604,11 @@
                + '-&l59H (high-capacity trays). *E1 adds &l1O '
                + '(landscape).');
 
-         y = 17.000;
+         y = 17.500;
          section('PCL paper source values (generic HP table)' :
                  'The value can differ between manufacturers and '
                + 'even between models: check the printer manual');
-         yy = 18.400;
+         yy = 18.900;
          putText(yy : 1.200 : '2304' : 9.0 :
                  '0 = current tray     1 = Tray 2 (main cassette)     '
                + '2 = manual feed     3 = manual envelope');
@@ -1617,9 +1621,9 @@
                  '7 = automatic selection     8 = Tray 1     '
                + '20 and up = high-capacity trays');
 
-         y = 20.400;
+         y = 20.900;
          section('Notes' : 'How to change what a drawer selects');
-         yy = 21.800;
+         yy = 22.300;
          putText(yy : 1.200 : '2304' : 9.0 :
                  'No drawer given: printer files have DRAWER(1), so Host '
                + 'Print Transform sends the DRAWER 1 entry -');
@@ -1639,6 +1643,14 @@
          putText(yy : 1.200 : '2304' : 9.0 :
                  'IPDS printers driven by PSF get the drawer number as the '
                + 'media source. A PDF has no trays.');
+         yy += 0.450;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 'The page size command (ESC&l26A for A4) is sent only when '
+               + 'the page size matches an entry of the table;');
+         yy += 0.450;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 'the output bin comes from OUTBIN of the printer file '
+               + '(*DEVD sends ESC&l0G, automatic).');
          endPage();
        end-proc;
 

@@ -49,6 +49,10 @@
                           SPCVAL((*E1 -1)) SNGVAL((*STD -2)) MAX(8) +
                           PROMPT('Drawers of the tray pages')
 
+             PARM       KWD(OUTBIN) TYPE(*INT4) DFT(*DEVD) +
+                          RANGE(1 65535) SPCVAL((*DEVD 0)) +
+                          PROMPT('Output bin')
+
  OUTQ:       QUAL       TYPE(*NAME) LEN(10)
              QUAL       TYPE(*NAME) LEN(10) DFT(*LIBL) +
                           SPCVAL((*LIBL) (*CURLIB)) PROMPT('Library')

@@ -28,7 +28,9 @@
      A          H                           HLPPNLGRP(PNLHOLD PRTAFPTST)
      A                                      HLPARA(13 046 13 079)
      A          H                           HLPPNLGRP(PNLDUPLX PRTAFPTST)
-     A                                      HLPARA(14 046 15 079)
+     A                                      HLPARA(14 046 14 079)
+     A          H                           HLPPNLGRP(PNLOBIN PRTAFPTST)
+     A                                      HLPARA(15 046 15 079)
      A          H                           HLPPNLGRP(PNLPDF PRTAFPTST)
      A                                      HLPARA(16 046 17 079)
      A          H                           HLPPNLGRP(PNLDRW PRTAFPTST)
@@ -111,8 +113,9 @@
      A                                 14 48'Duplex  . . . . . .'
      A            DUPLEX         7A  B 14 70
      A  36                                  DSPATR(RI PC)
-     A                                 15 48'*NO *YES *TUMBLE'
-     A                                      COLOR(BLU)
+     A                                 15 48'Output bin  . . . .'
+     A            OBIN           5A  B 15 70
+     A  42                                  DSPATR(RI PC)
      A                                 16 48'Also create PDF . .'
      A            PDF            1A  B 16 70
      A  37                                  DSPATR(RI PC)

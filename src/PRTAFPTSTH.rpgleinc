@@ -37,4 +37,8 @@
          // by PRTAFPTSTR from the WSCST of the printer) and for whom
          trayCode  char(80) dim(8);
          trayDev   char(100);
+         // output bin of the file (0 = *DEVD), and the text of the tray
+         // pages on the page size and output bin commands sent
+         outBin    zoned(5:0);
+         trayBin   char(100);
        end-ds;

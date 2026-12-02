@@ -53,6 +53,7 @@
          pImgDir char(128) options(*nopass);
          pDrawer int(5) options(*nopass);
          pTrays  likeds(trayList_t) options(*nopass);
+         pOutBin int(10) options(*nopass);
        end-pi;
 
        dcl-ds scr qualified;
@@ -73,6 +74,7 @@
          ePdfPth ind pos(39);
          eDrw    ind pos(40);
          eTrays  ind pos(41);
+         eOutBin ind pos(42);
          devWarn ind pos(50);
          devOk   ind pos(51);
          msgErr  ind pos(60);
@@ -190,8 +192,10 @@
          dev    varchar(100);
          ok     ind;
          nCodes int(10);
-         dKey   varchar(10) dim(80);
-         dCode  varchar(30) dim(80);
+         // drawers: '1' '2' '*E1' 'n'; output bins: 'B0' 'Bn';
+         // page size of the pages (A4 portrait): 'A4'
+         dKey   varchar(10) dim(150);
+         dCode  varchar(30) dim(150);
        end-ds;
        dcl-c UPPERS 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
        dcl-c LOWERS 'abcdefghijklmnopqrstuvwxyz';
@@ -278,6 +282,11 @@
              other;
                if validate();
                  MSG = 'Data OK: press F6 to print';
+                 // the queue may have changed: read its printer again
+                 showDevInfo();
+                 if hpt.kind = 'H' and hpt.ok;
+                   MSG = 'Data OK, F6 prints. PCL: ' + sizeBinText();
+                 endif;
                endif;
            endsl;
          enddo;
@@ -341,6 +350,7 @@
          STRY   = 'N';
          TRAYLS = '1 2 3';
          DRWALL = '*DFT';
+         OBIN   = '*DEVD';
          if ifsExists('/home/' + lkUserL);
            PDFPTH = '/home/' + lkUserL + '/prtafptst.pdf';
          else;
@@ -435,6 +445,9 @@
              endif;
            endfor;
          endif;
+         if lkParms >= 11 and pOutBin > 0;
+           OBIN = %char(pOutBin);
+         endif;
        end-proc;
 
       *=================================================================
@@ -452,6 +465,7 @@
          scr.ePdfPth = *off;
          scr.eDrw    = *off;
          scr.eTrays  = *off;
+         scr.eOutBin = *off;
          scr.msgErr  = *off;
          MSG = *blanks;
        end-proc;
@@ -585,6 +599,14 @@
            and drawerNbr(%trim(DRWALL)) = 0;
            scr.eDrw = *on;
            setError('Drawer: *DFT, 1-255 or *E1');
+         endif;
+         OBIN = %xlate(LOWERS : UPPERS : OBIN);
+         if OBIN = *blanks or OBIN = 'DEVD';
+           OBIN = '*DEVD';
+         endif;
+         if OBIN <> '*DEVD' and outBinNbr() = 0;
+           scr.eOutBin = *on;
+           setError('Output bin: *DEVD or 1-65535');
          endif;
          if yesNo(STRY) = 'Y' and not parseTrays();
            scr.eTrays = *on;
@@ -900,6 +922,7 @@
          if DRWALL <> '*DFT';
            lkOpt.drawer  = DRWALL;
          endif;
+         lkOpt.outBin    = outBinNbr();
          lkOpt.secTray   = yesNo(STRY);
          if lkOpt.secTray = 'Y';
            parseTrays();
@@ -1074,6 +1097,8 @@
          dcl-s p     int(10);
          dcl-s q     int(10);
          dcl-s stmt  varchar(200);
+         dcl-s pw    int(10);
+         dcl-s pl    int(10);
 
          hpt.kind = 'H';
          hpt.dev  = who + ': Host Print Transform ' + mfr;
@@ -1115,7 +1140,7 @@
          endif;
          tag = ' ';
          key = '';
-         dow hpt.nCodes < 80;
+         dow hpt.nCodes < 150;
            exec sql fetch cWsc into :line;
            if sqlcode <> 0;
              leave;
@@ -1126,6 +1151,13 @@
                tag = 'D';
              elseif %scan(':ADDDRWTBLE' : line) = 1;
                tag = 'A';
+             elseif %scan(':OUTBINTBLE' : line) = 1;
+               tag = 'B';
+             elseif %scan(':PAGSIZE' : line) = 1
+               and %scan(':PAGSIZXFM' : line) = 0;
+               tag = 'P';
+               pw = 0;
+               pl = 0;
              endif;
              key = '';
            elseif tag = 'D' and %scan('DRAWER=' : line) = 1;
@@ -1139,6 +1171,17 @@
              endif;
            elseif tag = 'A' and %scan('NUMBER=' : line) = 1;
              key = %trim(%subst(line : 8));
+           elseif tag = 'B' and %scan('NUMBER=' : line) = 1;
+             key = 'B' + %trim(%subst(line : 8));
+           elseif tag = 'P' and %scan('PAGWTH=' : line) = 1;
+             pw = numOf(%subst(line : 8));
+           elseif tag = 'P' and %scan('PAGLEN=' : line) = 1;
+             pl = numOf(%subst(line : 8));
+             // the pages are A4 portrait: 21.0 x 29.7 cm = 11906 x 16838
+             // in 1/1440 inch; the IBM tables say 11952 x 16848
+             if %abs(pw - 11906) <= 150 and %abs(pl - 16838) <= 150;
+               key = 'A4';
+             endif;
            elseif tag <> ' ' and key <> '' and %scan('DATA' : line) = 1;
              p = %scan('''' : line);
              q = 0;
@@ -1236,6 +1279,75 @@
        end-proc;
 
       *=================================================================
+      * OBIN of the panel as a number: 0 = *DEVD or not valid
+      *=================================================================
+       dcl-proc outBinNbr;
+         dcl-pi *n int(10) end-pi;
+         dcl-s t varchar(5);
+         dcl-s v int(10);
+         t = %trim(OBIN);
+         if t = '' or t = '*DEVD' or %check('0123456789' : t) > 0;
+           return 0;
+         endif;
+         v = %int(t);
+         if v < 1 or v > 65535;
+           return 0;
+         endif;
+         return v;
+       end-proc;
+
+      *=================================================================
+      * Number at the start of a WSCST value (' 8390' -> 8390)
+      *=================================================================
+       dcl-proc numOf;
+         dcl-pi *n int(10);
+           t varchar(100) const;
+         end-pi;
+         dcl-s s varchar(100);
+         dcl-s e int(10);
+         s = %trim(t);
+         e = %check('0123456789' : s);
+         if e = 1 or s = '';
+           return 0;
+         endif;
+         if e > 0;
+           s = %subst(s : 1 : e - 1);
+         endif;
+         if %len(s) > 9;
+           return 0;
+         endif;
+         return %int(s);
+       end-proc;
+
+      *=================================================================
+      * Page size and output bin commands of the table, as text:
+      * page A4 = ESC&l26A, output bin *DEVD = ESC&l0G (auto)
+      *=================================================================
+       dcl-proc sizeBinText;
+         dcl-pi *n varchar(100) end-pi;
+         dcl-s a  varchar(30);
+         dcl-s b  varchar(30);
+         dcl-s r  varchar(100);
+         a = hptCode('A4');
+         if a = '-';
+           r = 'page A4 = none';
+         else;
+           r = 'page A4 = ESC' + a;
+         endif;
+         b = hptCode('B' + %char(outBinNbr()));
+         r += ', output bin ' + %trim(OBIN) + ' = ';
+         if b = '-';
+           r += 'none';
+         else;
+           r += 'ESC' + b;
+           if b = '&l0G';
+             r += ' (auto)';
+           endif;
+         endif;
+         return r;
+       end-proc;
+
+      *=================================================================
       * The text on each tray page: who prints and what it gets
       *=================================================================
        dcl-proc fillTrayCodes;
@@ -1252,6 +1364,15 @@
            if hpt.dev <> '';
              lkOpt.trayDev = hpt.dev;
            endif;
+         endif;
+         if hpt.kind = 'H' and hpt.ok;
+           lkOpt.trayBin = 'All pages: ' + sizeBinText();
+         elseif hpt.kind = 'I';
+           lkOpt.trayBin = 'Output bin ' + %trim(OBIN)
+                         + ': bin of the printer (IPDS)';
+         else;
+           lkOpt.trayBin = 'Output bin ' + %trim(OBIN) + ' (OUTBIN of '
+                         + 'the printer file); A4 page size';
          endif;
          for i = 1 to lkTrayN;
            n = lkTrayD(i);

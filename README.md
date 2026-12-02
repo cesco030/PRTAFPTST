@@ -75,7 +75,7 @@ The pages of the sample PDF at 100 dpi; click one for the full size.
 | **F4 on the output queue** | **F1 help on every field** |
 | ![Output queue list](docs/img/panel-outq-list.png) | ![Help](docs/img/panel-help.png) |
 
-*5250 displays on PUB400.COM. The panel shows a remote output queue with `MFRTYPMDL(*HP4000)` and the PCL paper source command of each drawer. On the panel, F10 shows notes on colours and HP printers.*
+*5250 displays on PUB400.COM. The panel shows a remote output queue with `MFRTYPMDL(*HP4000)`, the PCL paper source command of each drawer and, after Enter, the page size and output bin commands. On the panel, F10 shows notes on colours and HP printers.*
 
 ## Using it
 
@@ -86,10 +86,10 @@ This shows the panel, which needs an interactive job:
 - choose the output queue (F4 lists them);
 - type Y or N for each section;
 - set copies, hold and duplex;
-- choose a drawer for all pages and the drawers of the tray pages;
+- choose an output bin, a drawer for all pages and the drawers of the tray pages;
 - choose a PDF file if you want one.
 
-Enter checks the values and shows the kind of printer behind the queue and, for a printer with Host Print Transform, the PCL paper source command of each drawer. F6 prints.
+Enter checks the values and shows the kind of printer behind the queue. For a printer with Host Print Transform it also shows the PCL paper source command of each drawer, and the page size and output bin commands the pages will get. F6 prints.
 
 ```
 PRTAFPTST OUTQ(*JOB) PDF('/home/me/afptest.pdf')
@@ -109,6 +109,7 @@ With an output queue (or `*JOB`) the pages are printed at once, also in batch. T
 | `SAMPLE` | `*DFT` or up to 48 characters printed in every palette row |
 | `DRAWER` | `*DFT` (the drawer of the printer file, `DRAWER(1)`), 1-255 or `*E1` (envelope): the drawer of every page except the tray pages |
 | `TRAYS` | `*STD` (drawers 1 2 3) or up to 8 drawers, 1-255 or `*E1`: one tray page for each. Giving drawers prints the tray pages even when `SECTIONS` does not name `*TRAYS` |
+| `OUTBIN` | `*DEVD` (default) or 1-65535: the output bin of the printer file |
 | `IMGDIR` | `*DFT` (the images that come with the tool are written to `/tmp/prtafptst-<user>`) or a folder with your own `prtafptst_logo_bw.tif`, `prtafptst_logo_color.jpg`, `prtafptst_chart.jpg`, `prtafptst_gray.jpg` |
 
 The spooled file is `PRTAFPTSTP` with user data `PRTAFPTST`. Leave `/tmp/prtafptst-<user>` in place while a spooled file with images waits on a queue. The images are read when the page is printed or converted, not when it is spooled.
@@ -118,12 +119,12 @@ The spooled file is `PRTAFPTSTP` with user data `PRTAFPTST`. Leave `/tmp/prtafpt
 `SECTIONS(*TRAYS)` prints one page for each drawer of `TRAYS`. Each page is written with its own `DRAWER` keyword on the record (DDS `DRAWER(&field)`), so one spooled file takes paper from several trays. The page shows:
 
 - the drawer it asks for, in big letters, and room to write the tray it came out of;
-- the printer of the queue and the PCL command Host Print Transform sends for that drawer, read from the printer's own table (`RTVWSCST`);
+- the printer of the queue and the PCL command Host Print Transform sends for that drawer, read from the printer's own table (`RTVWSCST`), with the page size and output bin commands of all pages;
 - the IBM tables of the HP printer types and the meaning of the PCL paper source values.
 
 <a href="docs/img/page-trays.png"><img src="docs/img/page-trays.png" width="300" alt="Tray page"></a>
 
-*The DRAWER(2) page for a remote output queue with `MFRTYPMDL(*HP4000)`. Click for the full size.*
+*The DRAWER(2) page for a remote output queue with `MFRTYPMDL(*HP4000)`, printed with `OUTBIN(3)`. Click for the full size.*
 
 How the drawer reaches the paper:
 
@@ -152,7 +153,36 @@ What this means in practice:
 - The printer's own menus (tray mapping, "use requested tray") can change what a code selects.
 - The `DRAWER` field of a record must hold four digits with leading zeros (`0002`) or `*E1 `. A drawer number padded with blanks (`   2`, `2   `) is ignored.
 
-To see the codes without a printer: `OVRPRTF FILE(PRTAFPTSTP) TOSTMF('/home/me/trays.pcl') WSCST(QSYS/QWPHPLSRE)`, run `PRTAFPTST OUTQ(*JOB) SECTIONS(*TRAYS)`, and look for `ESC&l` in the file.
+### Page size and output bin
+
+Host Print Transform sends two more commands that decide where the paper comes from and where it goes, both from the same table:
+
+- **Page size**, `ESC&l<n>A`: the table has a list of sizes (`:PAGSIZE`, in 1/1440 inch) with their PCL code. On `*HP4000`, for example: A5 `&l25A`, A4 `&l26A`, A3 `&l27A`, B5 `&l45A`, B4 `&l46A`, Executive `&l1A`, Letter `&l2A`, Legal `&l3A`, Ledger `&l6A`. The command is sent only when the page size of the spooled file matches an entry: on PUB400 a page 1 mm larger than A4 still got `&l26A`, while 28 x 20 cm and a landscape A4 (`PAGESIZE(21.0 29.7)` or `PAGRTT(90)`) got no page size command at all, so the printer used its own default size. HP printers pick the tray by the page size before the paper source, so a missing size command matters most with automatic tray selection.
+- **Output bin**, `ESC&l<n>G`: `OUTBIN` of the printer file. `*DEVD` sends the table's entry 0, `ESC&l0G` (automatic). A number sends its entry: on `*HP4000` and `*HPCOLORLJ` bin *n* is `&l<n>G` (0-10 and 0-2), on `*HP5SI` bin *n* is `&l<n+1>G`. A number without an entry sends nothing. `OUTBIN` is a printer file attribute, so it applies to the whole spooled file.
+
+`PRTAFPTST ... OUTBIN(2)` prints the pages to output bin 2; the panel's message after Enter shows `PCL: page A4 = ESC&l26A, output bin 2 = ESC&l2G` for the chosen queue.
+
+### Automatic tray selection (7) with your own table
+
+No IBM table sends paper source 7. You can add it without changing what the existing drawer numbers do: retrieve the table, add entries for unused drawer numbers and point the printer at the new table. For example, drawers 201-209 sending paper source 1-9, so that `DRAWER(207)` means "the printer chooses":
+
+```
+RTVWSCST DEVTYPE(*TRANSFORM) MFRTYPMDL(*HPCOLORLJ) SRCMBR(HPCOLAUTO) SRCFILE(MYLIB/QTXTSRC)
+```
+Before `:EADDDRWTBL.` add, for n = 1 to 9:
+```
+    :ADDDRWTBLE
+      NUMBER=  207
+      DATA ='1B266C3748'X.
+```
+(`NUMBER=20n`, `DATA ='1B266C3n48'X`), then
+```
+CRTWSCST WSCST(MYLIB/HPCOLAUTO) SRCMBR(HPCOLAUTO) SRCFILE(MYLIB/QTXTSRC)
+CHGOUTQ OUTQ(MYLIB/MYHPQ) MFRTYPMDL(*WSCST) WSCST(MYLIB/HPCOLAUTO)
+```
+A PCL capture with such a table and `TRAYS(1 207 2)` gave `&l1H`, `&l7H`, `&l4H`: drawer 207 sends automatic selection and drawers 1 and 2 keep the IBM codes.
+
+To see the codes without a printer: `OVRPRTF FILE(PRTAFPTSTP) TOSTMF('/home/me/trays.pcl') WSCST(QSYS/QWPHPLSRE)`, run `PRTAFPTST OUTQ(*JOB) SECTIONS(*TRAYS)`, and look for `ESC&l` in the file (`H` paper source, `A` page size, `G` output bin).
 
 ## Requirements
 
@@ -168,11 +198,11 @@ Without these the pages still print; the rows that need them show missing charac
 
 1. Download `prtafptst-<version>-objects.savf` from the [release page](https://github.com/cesco030/PRTAFPTST/releases/latest).
 2. Create a save file and copy the download into it in binary. Either way works:
-   - FTP in binary mode: `put prtafptst-1.1.0-objects.savf MYLIB/PRTAFPTST`;
+   - FTP in binary mode: `put prtafptst-1.2.0-objects.savf MYLIB/PRTAFPTST`;
    - copy the file to the IFS, then run
      ```
      CRTSAVF FILE(QGPL/PRTAFPTST)
-     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.1.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
+     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.2.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
      ```
 3. Restore the objects into a library of your choice:
    ```
@@ -244,6 +274,7 @@ What the pages show on IBM i 7.5 (PUB400.COM, Transform Services) and on HP prin
   - **Fonts:** FGID fonts become the base 14 PDF fonts and are not embedded. The WT TrueType fonts are embedded whole, which is why the sample PDF is about 7 MB. Chinese, Japanese and Korean go to Adobe Asian fonts that are not embedded, so the viewer needs its Asian font pack.
   - **Ignored keywords:** Transform Services ignores `UNISCRIPT`. Arabic, Hebrew and Hindi come out unshaped and left to right, although the same spooled file prints correctly through Host Print Transform. Pre-shaped Arabic and Hebrew (presentation forms, visual order) come out right in both.
   - **Code page of FGID text:** for FGID fonts Transform Services uses the code page of system value QCHRID, whatever the `CHRID` of the printer file says. PRTAFPTST converts its text to that code page, and the PDF of a system with code page 273 has no euro sign in the FGID rows.
+- **Page size and output bin**: Host Print Transform sends the PCL page size only for page sizes in its table (landscape A4 got none), and the output bin of `OUTBIN` (`*DEVD` = automatic). See [Page size and output bin](#page-size-and-output-bin).
 - **Paper trays**: Host Print Transform turns the drawer into the PCL paper source command of the printer type's table, and the IBM tables differ (drawer 1 is `&l4H` on `*HP4000` and `&l1H` on `*HPCOLORLJ`). See [Paper trays](#paper-trays).
 - **Coded fonts** of QFNTCPL (`X0...`) bring their own base code page, so accented letters and the euro sign are missing there by design.
 
