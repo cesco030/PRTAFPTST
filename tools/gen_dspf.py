@@ -89,15 +89,17 @@ R('MAIN', "CA03(03 'Exit')", "CF04(04 'Queue list')",
   "CA05(05 'Reset')", "CF06(06 'Print')",
   "CF10(10 'Colour notes')", "CA12(12 'Cancel')")
 H('PNLOUTQ', '06 002 07 079')
-H('PNLPRT', '08 002 09 079')
-H('PNLSECT', '11 002 18 044')
+H('PNLPRT', '08 002 10 079')
+H('PNLSECT', '11 002 19 044')
 H('PNLCOPY', '12 046 12 079')
 H('PNLHOLD', '13 046 13 079')
 H('PNLDUPLX', '14 046 15 079')
 H('PNLPDF', '16 046 17 079')
-H('PNLSAMP', '19 002 19 079')
-H('PNLIMG', '20 002 20 079')
-H('PNLPDFP', '21 002 22 079')
+H('PNLDRW', '18 046 18 079')
+H('PNLTRYL', '19 046 19 079')
+H('PNLSAMP', '20 002 20 079')
+H('PNLIMG', '21 002 21 079')
+H('PNLPDFP', '22 002 22 079')
 H('PNLMAIN', '*RCD')
 T(1, 2, 'PRTAFPTST', BLU)
 T(1, 24, 'AFP / DDS print quality test', HI)
@@ -118,6 +120,8 @@ T(8, 2, 'Printer . . . . . . . . . . :')
 F('DEVINF', 46, 'A', '', 'O', 8, 33, ('50', 'COLOR(PNK)'), ('51', 'COLOR(WHT)'))
 T(9, 2, 'Queue . . . . . . . . . . . :')
 F('OQINF', 46, 'A', '', 'O', 9, 33)
+T(10, 2, 'Drawers (paper source)  . . :')
+F('TRYINF', 46, 'A', '', 'O', 10, 33)
 
 T(11, 2, 'Sections to print (Y/N)', HI)
 T(11, 46, 'Print options', HI)
@@ -127,7 +131,8 @@ secs = [('SPAL', 'FGID font palette . . . .'),
         ('SGRA', 'Graphics, 1D/2D bar codes'),
         ('SIMG', 'IFS images (AFPRSC) . . .'),
         ('SXBC', 'Extra bar codes . . . . .'),
-        ('SUNI', 'Unicode / international .')]
+        ('SUNI', 'Unicode / international .'),
+        ('STRY', 'Paper tray pages  . . . .')]
 for i, (n, t) in enumerate(secs):
     T(12 + i, 4, t)
     F(n, 1, 'A', '', 'B', 12 + i, 32, ('33', ERR))
@@ -141,16 +146,19 @@ T(15, 48, '*NO *YES *TUMBLE', BLU)
 T(16, 48, 'Also create PDF . .')
 F('PDF', 1, 'A', '', 'B', 16, 70, ('37', ERR))
 T(17, 48, 'Y/N (Transform Services)', BLU)
+T(18, 48, 'Drawer, all pages .')
+F('DRWALL', 4, 'A', '', 'B', 18, 70, ('40', ERR))
+T(19, 48, 'Tray drawers')
+F('TRAYLS', 18, 'A', '', 'B', 19, 62, ('41', ERR))
 
-T(19, 2, 'Font sample text  . .')
-F('SAMPLE', 48, 'A', '', 'B', 19, 26, 'CHECK(LC)')
-T(20, 2, 'IFS image folder  . .')
-F('IMGDIR', 54, 'A', '', 'B', 20, 26, 'CHECK(LC)', ('38', ERR))
-T(21, 2, 'IFS PDF file  . . . .')
-F('PDFPTH', 54, 'A', '', 'B', 21, 26, 'CHECK(LC)', ('39', ERR))
+T(20, 2, 'Font sample text  . .')
+F('SAMPLE', 48, 'A', '', 'B', 20, 26, 'CHECK(LC)')
+T(21, 2, 'IFS image folder  . .')
+F('IMGDIR', 54, 'A', '', 'B', 21, 26, 'CHECK(LC)', ('38', ERR))
+T(22, 2, 'IFS PDF file  . . . .')
+F('PDFPTH', 54, 'A', '', 'B', 22, 26, 'CHECK(LC)', ('39', ERR))
 
 F('MSG', 78, 'A', '', 'O', 23, 2, ('60', 'COLOR(RED)'), ('N60', 'COLOR(WHT)'))
-T(22, 26, '*DFT = the images that come with the tool', BLU)
 T(24, 2, 'F1=Help  F3=Exit  F4=List', BLU)
 T(24, 29, 'F5=Reset  F6=Print', BLU)
 T(24, 49, 'F10=Colour notes  F12=Cancel', BLU)

@@ -140,6 +140,22 @@
      A            LY             5S 3P
      A            LX             5S 3P
      A*
+     A* TRAYD - written first on a tray page: DRAWER(&TDW) selects the drawer
+     A*         of that page (4A: 0001-0255 with leading zeros, or *E1)
+     A          R TRAYD                     DRAWER(&TDW)
+     A            TDDUM          1A         POSITION(1.000 1.000)
+     A                                      FONT(2304 (*POINTSIZE 6))
+     A            TDW            4A  P
+     A*
+     A* TTXT - text line with variable font, size and position
+     A          R TTXT
+     A            TTTXT        130A         POSITION(&TTY &TTX)
+     A                                      FONT(&TTF (*POINTSIZE &TTP))
+     A            TTF           10A  P
+     A            TTP            4S 1P
+     A            TTY            5S 3P
+     A            TTX            5S 3P
+     A*
      A* HLINE / VLINE - generic lines (variable position/length/width)
      A          R HLINE                     LINE(&HLY &HLX &HLL *HRZ &HLW)
      A            HLY            5S 3P

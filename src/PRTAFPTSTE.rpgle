@@ -87,6 +87,7 @@
        // user TrueType fonts found (see fonts/README.md)
        dcl-s haveNoto    ind inz(*off);
        dcl-s haveUnifont ind inz(*off);
+       dcl-s trayI       int(10);
 
        // ---- code page conversion (iconv) ------------------------------
        dcl-ds iconv_t qualified template;
@@ -179,6 +180,9 @@
        if opt.duplex <> *blanks;
          cmd += ' DUPLEX(' + %trim(opt.duplex) + ')';
        endif;
+       if opt.drawer <> *blanks;
+         cmd += ' DRAWER(' + %trim(opt.drawer) + ')';
+       endif;
        // no print text of the job over the footer
        cmd += ' PRTTXT(*BLANK) OVRSCOPE(*ACTGRPDFN)';
        monitor;
@@ -253,6 +257,13 @@
                    'PDF417 QR(H) ITF');
          extraBarcodes();
          endPage();
+       endif;
+
+       // =============== paper trays (optional) ========================
+       if opt.secTray = 'Y';
+         for trayI = 1 to opt.trayNbr;
+           trayPage(trayI);
+         endfor;
        endif;
 
        close PRTAFPTSTP;
@@ -1508,4 +1519,144 @@
          end-pi;
          return 'IBMCCSID' + %subst(%editc(%dec(ccsid : 10 : 0) : 'X') : 6 : 5)
               + '0000000' + '000000000000';
+       end-proc;
+
+      *=================================================================
+      * Paper tray page: record TRAYD (DDS DRAWER(&TDW)) is the first
+      * record of the page, so the page is fed from that drawer
+      *=================================================================
+       dcl-proc trayPage;
+         dcl-pi *n;
+           n int(10) const;
+         end-pi;
+         dcl-s d    varchar(4);
+         dcl-s yy   packed(7:3);
+         dcl-s oth  varchar(60);
+
+         d = %trim(opt.trayDrw(n));
+         // 4 digits with leading zeros ('0002'), or *E1: blank-padded
+         // numbers ('   2', '2   ') are ignored (tried on IBM i 7.5)
+         if d = '*E1';
+           TDW = '*E1';
+         else;
+           TDW = %editc(%dec(%int(d) : 4 : 0) : 'X');
+         endif;
+         TDDUM = ' ';
+         write TRAYD;
+         startPage('Paper trays: DRAWER(' + d + ') set by the '
+                 + 'record-level DDS keyword DRAWER');
+         fixedPage = *on;
+
+         putText(6.200 : 1.200 : '2305' : 40.0 : 'DRAWER(' + d + ')');
+         putText(7.200 : 1.200 : '2304' : 11.0 :
+                 'Write on this sheet the tray it came out of. '
+               + 'The page asks for drawer ' + d + '.');
+         if opt.drawer <> *blanks;
+           oth = 'DRAWER(' + %trim(opt.drawer) + '), set on the file';
+         else;
+           oth = 'the drawer of the printer file: DRAWER(1) unless changed';
+         endif;
+         putText(7.750 : 1.200 : '2304' : 9.0 :
+                 'The other pages of this spooled file use ' + oth + '.');
+
+         y = 8.600;
+         section('What this printer gets' :
+                 'Host Print Transform turns the drawer into the PCL '
+               + 'paper source command of its table (WSCST)');
+         putText(10.000 : 1.200 : '2304' : 10.0 : %trim(opt.trayDev));
+         putText(10.600 : 1.200 : '2305' : 12.0 : %trim(opt.trayCode(n)));
+
+         y = 11.700;
+         section('The IBM tables for HP printers (RTVWSCST, IBM i 7.5)' :
+                 'PCL paper source ESC&l<n>H sent for each drawer; '
+               + '- = no entry in the table');
+         yy = 13.100;
+         putText(yy : 1.200 : '416' : 9.0 :
+                 'MFRTYPMDL                  DRAWER 1  DRAWER 2  '
+               + 'DRAWER 3  DRAWER 4  *E1');
+         yy += 0.500;
+         putText(yy : 1.200 : '416' : 9.0 :
+                 '*HPCOLORLJ *HP5 *HP6       &l1H      &l4H      '
+               + '&l5H      -         &l6H');
+         yy += 0.450;
+         putText(yy : 1.200 : '416' : 9.0 :
+                 '*HP1100                    &l1H      &l4H      '
+               + '&l5H      -         &l6H');
+         yy += 0.450;
+         putText(yy : 1.200 : '416' : 9.0 :
+                 '*HP4000 *HP5000 *HP8000    &l4H      &l1H      '
+               + '&l5H      &l8H      &l6H');
+         yy += 0.450;
+         putText(yy : 1.200 : '416' : 9.0 :
+                 '*HP5SI                     &l8H      &l1H      '
+               + '&l4H      &l5H      &l6H');
+         yy += 0.450;
+         putText(yy : 1.200 : '416' : 9.0 :
+                 '*HP4                       &l1H      &l4H      '
+               + '-         -         &l3H');
+         yy += 0.550;
+         putText(yy : 1.200 : '2306' : 8.0 :
+                 '*HP4000/5000/8000 also map drawers 101-140 to &l20H'
+               + '-&l59H (high-capacity trays). *E1 adds &l1O '
+               + '(landscape).');
+
+         y = 17.000;
+         section('PCL paper source values (generic HP table)' :
+                 'The value can differ between manufacturers and '
+               + 'even between models: check the printer manual');
+         yy = 18.400;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 '0 = current tray     1 = Tray 2 (main cassette)     '
+               + '2 = manual feed     3 = manual envelope');
+         yy += 0.500;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 '4 = Tray 3 / multipurpose     5 = optional lower '
+               + 'cassette     6 = envelope feeder');
+         yy += 0.500;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 '7 = automatic selection     8 = Tray 1     '
+               + '20 and up = high-capacity trays');
+
+         y = 20.400;
+         section('Notes' : 'How to change what a drawer selects');
+         yy = 21.800;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 'No drawer given: printer files have DRAWER(1), so Host '
+               + 'Print Transform sends the DRAWER 1 entry -');
+         yy += 0.450;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 'never 7 (automatic). For other codes: RTVWSCST, edit '
+               + ':DWRSLT / :ADDDRWTBLE, CRTWSCST,');
+         yy += 0.450;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 'then MFRTYPMDL(*WSCST) WSCST(lib/name) on the printer '
+               + 'device or remote output queue.');
+         yy += 0.450;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 'Printer menus (tray mapping, use requested tray) can '
+               + 'change what a code selects.');
+         yy += 0.450;
+         putText(yy : 1.200 : '2304' : 9.0 :
+                 'IPDS printers driven by PSF get the drawer number as the '
+               + 'media source. A PDF has no trays.');
+         endPage();
+       end-proc;
+
+      *=================================================================
+      * Text line with font, point size and position (record TTXT)
+      *=================================================================
+       dcl-proc putText;
+         dcl-pi *n;
+           py   packed(7:3) const;
+           px   packed(7:3) const;
+           fnt  varchar(10) const;
+           ps   packed(4:1) const;
+           text varchar(130) const;
+         end-pi;
+         TTY = py;
+         TTX = px;
+         TTF = fnt;
+         TTP = ps;
+         TTTXT = text;
+         write TTXT;
        end-proc;

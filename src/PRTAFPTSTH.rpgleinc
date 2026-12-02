@@ -27,4 +27,14 @@
          secUni    char(1);
          // code page of system value QCHRID (0 = 1144)
          sysCp     zoned(5:0);
+         // paper trays: drawer of all pages ('' = printer file value,
+         // '1'-'255', '*E1'); tray test pages 'Y'/'N', their drawers
+         drawer    char(4);
+         secTray   char(1);
+         trayNbr   zoned(2:0);
+         trayDrw   char(4) dim(8);
+         // what Host Print Transform sends for each tray page (text made
+         // by PRTAFPTSTR from the WSCST of the printer) and for whom
+         trayCode  char(80) dim(8);
+         trayDev   char(100);
        end-ds;

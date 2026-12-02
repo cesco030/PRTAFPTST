@@ -192,6 +192,22 @@ R('LBL')
 F('LTXT', 40, 'A', kws=['POSITION(&LY &LX)', H(7)])
 P53('LY'); P53('LX')
 
+# ---------------- TRAYD / TTXT: paper tray pages -----------------------
+C()
+C(' TRAYD - written first on a tray page: DRAWER(&TDW) selects the drawer')
+C('         of that page (4A: 0001-0255 with leading zeros, or *E1)')
+R('TRAYD', 'DRAWER(&TDW)')
+F('TDDUM', 1, 'A', kws=['POSITION(1.000 1.000)', H(6)])
+F('TDW', 4, 'A', use='P')
+C()
+C(' TTXT - text line with variable font, size and position')
+R('TTXT')
+F('TTTXT', 130, 'A', kws=['POSITION(&TTY &TTX)',
+                          'FONT(&TTF (*POINTSIZE &TTP))'])
+F('TTF', 10, 'A', use='P')
+F('TTP', 4, 'S', '1', 'P')
+P53('TTY'); P53('TTX')
+
 # ---------------- HLINE / VLINE: generic lines --------------------------
 C()
 C(' HLINE / VLINE - generic lines (variable position/length/width)')

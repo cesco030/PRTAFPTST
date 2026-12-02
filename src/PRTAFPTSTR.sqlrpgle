@@ -12,6 +12,9 @@
       *   - test sections, copies, HOLD, duplex
       *   - sample text for the font palette, IFS image folder
       *   - optional PDF on the IFS (CPYSPLF WSCST(*PDF))
+      *   - paper trays: drawer of all pages, tray test pages, and the
+      *     PCL paper source the printer's Host Print Transform table
+      *     sends for each drawer (RTVWSCST into QTEMP)
       *    Enter = check data and printer, F6 = print.
       *  OUTQ(*JOB) or OUTQ(lib/name): prints at once with the values
       *    of the command (interactive or batch) and ends with a
@@ -32,7 +35,11 @@
 
        dcl-ds sectList_t qualified template;
          count int(5);
-         item  char(10) dim(7);
+         item  char(10) dim(8);
+       end-ds;
+       dcl-ds trayList_t qualified template;
+         count int(5);
+         item  int(5) dim(8);
        end-ds;
 
        dcl-pi *n;
@@ -44,6 +51,8 @@
          pPdf    char(128) options(*nopass);
          pSample char(48) options(*nopass);
          pImgDir char(128) options(*nopass);
+         pDrawer int(5) options(*nopass);
+         pTrays  likeds(trayList_t) options(*nopass);
        end-pi;
 
        dcl-ds scr qualified;
@@ -62,6 +71,8 @@
          ePdf    ind pos(37);
          eImgDir ind pos(38);
          ePdfPth ind pos(39);
+         eDrw    ind pos(40);
+         eTrays  ind pos(41);
          devWarn ind pos(50);
          devOk   ind pos(51);
          msgErr  ind pos(60);
@@ -169,6 +180,19 @@
        // parameters passed (%parms() in a subprocedure is its own)
        dcl-s lkParms  int(10) inz(0);
        dcl-ds lkOpt   likeds(prtAfpOpt_t) inz;
+       // drawers of the tray test pages (parsed from TRAYLS)
+       dcl-s lkTrayN  int(10);
+       dcl-s lkTrayD  varchar(4) dim(8);
+       // Host Print Transform table of the printer of the queue
+       dcl-ds hpt qualified;
+         key    varchar(40);
+         kind   char(1);
+         dev    varchar(100);
+         ok     ind;
+         nCodes int(10);
+         dKey   varchar(10) dim(80);
+         dCode  varchar(30) dim(80);
+       end-ds;
        dcl-c UPPERS 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
        dcl-c LOWERS 'abcdefghijklmnopqrstuvwxyz';
 
@@ -314,6 +338,9 @@
          PDF    = 'N';
          SAMPLE = *blanks;
          IMGDIR = '*DFT';
+         STRY   = 'N';
+         TRAYLS = '1 2 3';
+         DRWALL = '*DFT';
          if ifsExists('/home/' + lkUserL);
            PDFPTH = '/home/' + lkUserL + '/prtafptst.pdf';
          else;
@@ -359,6 +386,8 @@
                    SUNI = 'Y';
                  when pSect.item(i) = '*BARCODES';
                    SXBC = 'Y';
+                 when pSect.item(i) = '*TRAYS';
+                   STRY = 'Y';
                endsl;
              endfor;
            endif;
@@ -382,6 +411,30 @@
          if lkParms >= 8 and pImgDir <> *blanks;
            IMGDIR = pImgDir;
          endif;
+         if lkParms >= 9;
+           if pDrawer = -1;
+             DRWALL = '*E1';
+           elseif pDrawer > 0;
+             DRWALL = %char(pDrawer);
+           endif;
+         endif;
+         if lkParms >= 10 and pTrays.count > 0 and pTrays.item(1) <> -2;
+           // drawers given: the tray pages are wanted
+           STRY = 'Y';
+           TRAYLS = '';
+           for i = 1 to pTrays.count;
+             if pTrays.item(i) = -1;
+               s = '*E1';
+             else;
+               s = %char(pTrays.item(i));
+             endif;
+             if i = 1;
+               TRAYLS = s;
+             else;
+               TRAYLS = %trimr(TRAYLS) + ' ' + s;
+             endif;
+           endfor;
+         endif;
        end-proc;
 
       *=================================================================
@@ -397,6 +450,8 @@
          scr.ePdf    = *off;
          scr.eImgDir = *off;
          scr.ePdfPth = *off;
+         scr.eDrw    = *off;
+         scr.eTrays  = *off;
          scr.msgErr  = *off;
          MSG = *blanks;
        end-proc;
@@ -462,7 +517,7 @@
          lkSecs = 0;
          if yesNo(SPAL) = '?' or yesNo(SRES) = '?' or yesNo(SATT) = '?'
            or yesNo(SGRA) = '?' or yesNo(SIMG) = '?' or yesNo(SXBC) = '?'
-           or yesNo(SUNI) = '?';
+           or yesNo(SUNI) = '?' or yesNo(STRY) = '?';
            scr.eSect = *on;
            setError('Sections: type Y or N');
          else;
@@ -485,6 +540,9 @@
              lkSecs += 1;
            endif;
            if yesNo(SUNI) = 'Y';
+             lkSecs += 1;
+           endif;
+           if yesNo(STRY) = 'Y';
              lkSecs += 1;
            endif;
            if lkSecs = 0;
@@ -513,6 +571,25 @@
          if yesNo(PDF) = '?';
            scr.ePdf = *on;
            setError('Create PDF: type Y or N');
+         endif;
+
+         // ---- paper trays
+         DRWALL = %xlate(LOWERS : UPPERS : DRWALL);
+         if DRWALL = *blanks;
+           DRWALL = '*DFT';
+         endif;
+         if DRWALL = 'E1';
+           DRWALL = '*E1';
+         endif;
+         if DRWALL <> '*DFT' and DRWALL <> '*E1'
+           and drawerNbr(%trim(DRWALL)) = 0;
+           scr.eDrw = *on;
+           setError('Drawer: *DFT, 1-255 or *E1');
+         endif;
+         if yesNo(STRY) = 'Y' and not parseTrays();
+           scr.eTrays = *on;
+           setError('Tray pages: up to 8 drawers 1-255 or *E1, '
+                  + 'separated by blanks');
          endif;
 
          // ---- image folder (only when images are requested)
@@ -637,6 +714,8 @@
          scr.devOk   = *off;
          DEVINF = *blanks;
          OQINF  = *blanks;
+         TRYINF = *blanks;
+         clear hpt;
 
          if OUTQ = '*JOB' or OUTQ = *blanks;
            DEVINF = 'Output queue of the job (see WRKJOB)';
@@ -689,6 +768,13 @@
          endmon;
 
          if apiErr.bytesAvl = 0 and devd.bytesAvl > 0;
+           if devd.xform = '*YES';
+             loadHpt(%trim(devd.mfrTyp) : 'Device ' + %trim(lkName));
+           elseif devd.afp = '*YES';
+             hpt.kind = 'I';
+             hpt.dev = 'Device ' + %trim(lkName) + ': IPDS (PSF)';
+             TRYINF = 'Drawer n = media source n of the printer';
+           endif;
            if devd.afp = '*YES';
              DEVINF = %trim(devd.devType) + ' '
                     + %trim(devd.mfrTyp)
@@ -707,6 +793,7 @@
            DEVINF = 'Remote queue ' + lkMfr
                   + ' - HPT: named colours only';
            scr.devWarn = *on;
+           loadHpt(lkMfr : 'Remote queue ' + %trim(lkName));
          elseif lkHpt <> '';
            DEVINF = 'Remote queue without transform (HPT *NO)';
          else;
@@ -810,6 +897,15 @@
          lkOpt.secImg    = yesNo(SIMG);
          lkOpt.secUni    = yesNo(SUNI);
          lkOpt.copies    = COPIES;
+         if DRWALL <> '*DFT';
+           lkOpt.drawer  = DRWALL;
+         endif;
+         lkOpt.secTray   = yesNo(STRY);
+         if lkOpt.secTray = 'Y';
+           parseTrays();
+           lkOpt.trayNbr = lkTrayN;
+           fillTrayCodes();
+         endif;
          lkOpt.duplex    = DUPLEX;
          lkSample        = SAMPLE;
          lkOpt.sampleTxt = lkSample;
@@ -906,4 +1002,324 @@
            lkMsg += ' - held';
          endif;
          MSG = lkMsg;
+       end-proc;
+
+      *=================================================================
+      * Drawer number of a token: 1-255, -1 for *E1, 0 = not valid
+      *=================================================================
+       dcl-proc drawerNbr;
+         dcl-pi *n int(10);
+           tok varchar(10) const;
+         end-pi;
+         dcl-s n int(10);
+         if tok = '*E1' or tok = 'E1';
+           return -1;
+         endif;
+         if %len(tok) = 0 or %len(tok) > 3
+           or %check('0123456789' : tok) > 0;
+           return 0;
+         endif;
+         n = %int(tok);
+         if n < 1 or n > 255;
+           return 0;
+         endif;
+         return n;
+       end-proc;
+
+      *=================================================================
+      * TRAYLS -> lkTrayN / lkTrayD (and the options); *off = not valid
+      *=================================================================
+       dcl-proc parseTrays;
+         dcl-pi *n ind end-pi;
+         dcl-s txt varchar(20);
+         dcl-s tok varchar(10);
+         dcl-s p   int(10);
+         dcl-s n   int(10);
+
+         lkTrayN = 0;
+         txt = %trim(%xlate(LOWERS : UPPERS : TRAYLS)) + ' ';
+         dow %len(%trim(txt)) > 0;
+           txt = %triml(txt);
+           p = %scan(' ' : txt);
+           tok = %subst(txt : 1 : p - 1);
+           txt = %subst(txt : p);
+           n = drawerNbr(tok);
+           if n = 0 or lkTrayN = 8;
+             return *off;
+           endif;
+           lkTrayN += 1;
+           if n = -1;
+             lkTrayD(lkTrayN) = '*E1';
+           else;
+             lkTrayD(lkTrayN) = %char(n);
+           endif;
+           lkOpt.trayDrw(lkTrayN) = lkTrayD(lkTrayN);
+         enddo;
+         return lkTrayN > 0;
+       end-proc;
+
+      *=================================================================
+      * The Host Print Transform table of a printer: RTVWSCST into
+      * QTEMP, then the paper source of each drawer (:DWRSLT DRAWER1,
+      * DRAWER2, ENVELOPE, :ADDDRWTBLE NUMBER=n)
+      *=================================================================
+       dcl-proc loadHpt;
+         dcl-pi *n;
+           mfr varchar(20) const;
+           who varchar(40) const;
+         end-pi;
+         dcl-s line  varchar(100);
+         dcl-s tag   char(1);
+         dcl-s key   varchar(10);
+         dcl-s p     int(10);
+         dcl-s q     int(10);
+         dcl-s stmt  varchar(200);
+
+         hpt.kind = 'H';
+         hpt.dev  = who + ': Host Print Transform ' + mfr;
+         hpt.ok   = *off;
+         hpt.nCodes = 0;
+         if mfr = '*WSCST';
+           hpt.dev = who + ': Host Print Transform, own WSCST object';
+           TRYINF = 'Own WSCST: see its :DWRSLT and :ADDDRWTBLE tags';
+           return;
+         endif;
+         lkCmd = 'CRTSRCPF FILE(QTEMP/PRTAFPWSC) RCDLEN(112)';
+         monitor;
+           qcmdexc(lkCmd : %len(lkCmd));
+         on-error;
+         endmon;
+         lkCmd = 'RMVM FILE(QTEMP/PRTAFPWSC) MBR(W)';
+         monitor;
+           qcmdexc(lkCmd : %len(lkCmd));
+         on-error;
+         endmon;
+         lkCmd = 'RTVWSCST DEVTYPE(*TRANSFORM) MFRTYPMDL(' + mfr
+               + ') SRCFILE(QTEMP/PRTAFPWSC) SRCMBR(W)';
+         monitor;
+           qcmdexc(lkCmd : %len(lkCmd));
+         on-error;
+           TRYINF = 'Table ' + mfr + ' could not be read (RTVWSCST)';
+           return;
+         endmon;
+         stmt = 'CREATE OR REPLACE ALIAS QTEMP.PRTAFPWSA FOR '
+              + 'QTEMP.PRTAFPWSC (W)';
+         exec sql execute immediate :stmt;
+         stmt = 'SELECT TRIM(SRCDTA) FROM QTEMP.PRTAFPWSA ORDER BY SRCSEQ';
+         exec sql prepare sWsc from :stmt;
+         exec sql declare cWsc cursor for sWsc;
+         exec sql open cWsc;
+         if sqlcode < 0;
+           TRYINF = 'Table ' + mfr + ' could not be read (SQL)';
+           return;
+         endif;
+         tag = ' ';
+         key = '';
+         dow hpt.nCodes < 80;
+           exec sql fetch cWsc into :line;
+           if sqlcode <> 0;
+             leave;
+           endif;
+           if %subst(line + ' ' : 1 : 1) = ':';
+             tag = ' ';
+             if %scan(':DWRSLT' : line) = 1;
+               tag = 'D';
+             elseif %scan(':ADDDRWTBLE' : line) = 1;
+               tag = 'A';
+             endif;
+             key = '';
+           elseif tag = 'D' and %scan('DRAWER=' : line) = 1;
+             key = %trim(%subst(line : 8));
+             if key = 'DRAWER1';
+               key = '1';
+             elseif key = 'DRAWER2';
+               key = '2';
+             elseif key = 'ENVELOPE';
+               key = '*E1';
+             endif;
+           elseif tag = 'A' and %scan('NUMBER=' : line) = 1;
+             key = %trim(%subst(line : 8));
+           elseif tag <> ' ' and key <> '' and %scan('DATA' : line) = 1;
+             p = %scan('''' : line);
+             q = 0;
+             if p > 0;
+               q = %scan('''' : line : p + 1);
+             endif;
+             if q > p + 1;
+               hpt.nCodes += 1;
+               hpt.dKey(hpt.nCodes) = key;
+               hpt.dCode(hpt.nCodes) =
+                 pclText(%subst(line : p + 1 : q - p - 1));
+             endif;
+             key = '';
+           endif;
+         enddo;
+         exec sql close cWsc;
+         hpt.ok = *on;
+         // 46 columns: PCL ESC&l..: 1=4H 2=1H 3=5H 4=8H *E1=6h1O
+         TRYINF = 'PCL ESC&l..: 1=' + shortPcl(hptCode('1'))
+                + ' 2=' + shortPcl(hptCode('2'))
+                + ' 3=' + shortPcl(hptCode('3'))
+                + ' 4=' + shortPcl(hptCode('4'))
+                + ' *E1=' + shortPcl(hptCode('*E1'));
+       end-proc;
+
+      *=================================================================
+      * &l4H -> 4H (the drawer line shows the common &l once)
+      *=================================================================
+       dcl-proc shortPcl;
+         dcl-pi *n varchar(30);
+           c varchar(30) const;
+         end-pi;
+         if %len(c) > 2 and %subst(c : 1 : 2) = '&l';
+           return %subst(c : 3);
+         endif;
+         return c;
+       end-proc;
+
+      *=================================================================
+      * Hex data of a WSCST tag -> readable PCL (1B = ESC, no 'ESC'
+      * prefix: &l4H)
+      *=================================================================
+       dcl-proc pclText;
+         dcl-pi *n varchar(30);
+           hex varchar(80) const;
+         end-pi;
+         dcl-c HEXD '0123456789ABCDEF';
+         // only invariant characters: digits, letters, &
+         dcl-c DIGS '0123456789';
+         dcl-s res varchar(30);
+         dcl-s i   int(10);
+         dcl-s v   int(10);
+         dcl-s h   varchar(80);
+
+         h = %xlate(LOWERS : UPPERS : hex);
+         res = '';
+         for i = 1 by 2 to %len(h) - 1;
+           v = (%scan(%subst(h : i : 1) : HEXD) - 1) * 16
+             + %scan(%subst(h : i + 1 : 1) : HEXD) - 1;
+           select;
+             when v = 27;
+               // ESC: left out, the & that follows marks the command
+             when v >= 48 and v <= 57;
+               res += %subst(DIGS : v - 47 : 1);
+             when v = 38;
+               res += '&';
+             when v >= 65 and v <= 90;
+               res += %subst(UPPERS : v - 64 : 1);
+             when v >= 97 and v <= 122;
+               res += %subst(LOWERS : v - 96 : 1);
+             other;
+               res += '.';
+           endsl;
+           if %len(res) >= 28;
+             leave;
+           endif;
+         endfor;
+         return res;
+       end-proc;
+
+      *=================================================================
+      * Code the table sends for a drawer ('-' when it has no entry)
+      *=================================================================
+       dcl-proc hptCode;
+         dcl-pi *n varchar(30);
+           key varchar(10) const;
+         end-pi;
+         dcl-s i int(10);
+         for i = 1 to hpt.nCodes;
+           if hpt.dKey(i) = key;
+             return hpt.dCode(i);
+           endif;
+         endfor;
+         return '-';
+       end-proc;
+
+      *=================================================================
+      * The text on each tray page: who prints and what it gets
+      *=================================================================
+       dcl-proc fillTrayCodes;
+         dcl-s i  int(10);
+         dcl-s c  varchar(30);
+         dcl-s n  varchar(4);
+
+         lkOpt.trayDev = 'Output queue of the job: the printer is not '
+                       + 'known here (choose an output queue)';
+         if OUTQ <> '*JOB' and OUTQ <> *blanks;
+           showDevInfo();
+           lkOpt.trayDev = 'Output queue ' + %trim(OUTQL) + '/'
+                         + %trim(OUTQ) + ': ' + %trim(DEVINF);
+           if hpt.dev <> '';
+             lkOpt.trayDev = hpt.dev;
+           endif;
+         endif;
+         for i = 1 to lkTrayN;
+           n = lkTrayD(i);
+           if hpt.kind = 'H' and hpt.ok;
+             c = hptCode(n);
+             if c = '-';
+               lkOpt.trayCode(i) = 'DRAWER(' + n + '): no entry in the '
+                                 + 'table - no paper source is sent';
+             else;
+               lkOpt.trayCode(i) = 'DRAWER(' + n + ') -> PCL ESC' + c
+                                 + '  ' + pclMeaning(c);
+             endif;
+           elseif hpt.kind = 'H';
+             lkOpt.trayCode(i) = 'DRAWER(' + n + '): ' + %trim(TRYINF);
+           elseif hpt.kind = 'I';
+             lkOpt.trayCode(i) = 'DRAWER(' + n + ') -> IPDS media source '
+                               + n + ' (numbered by the printer)';
+           else;
+             lkOpt.trayCode(i) = 'DRAWER(' + n + ') - see the tables '
+                               + 'below';
+           endif;
+         endfor;
+       end-proc;
+
+      *=================================================================
+      * Generic HP meaning of a PCL paper source (&l<n>H...)
+      *=================================================================
+       dcl-proc pclMeaning;
+         dcl-pi *n varchar(40);
+           c varchar(30) const;
+         end-pi;
+         dcl-s p int(10);
+         dcl-s v varchar(4);
+         p = %scan('H' : c);
+         if p = 0;
+           // combined command, as for *E1: &l6h1O = source 6, landscape
+           p = %scan('h' : c);
+           if p >= 4 and %len(c) > p and %subst(c : p + 1) = '1O';
+             if %subst(c : 3 : p - 3) = '6';
+               return '(HP: envelope feeder, landscape)';
+             endif;
+             return '(HP: paper source ' + %subst(c : 3 : p - 3)
+                  + ', landscape)';
+           endif;
+         endif;
+         if %len(c) < 4 or %subst(c : 1 : 2) <> '&l' or p < 4;
+           return '';
+         endif;
+         v = %subst(c : 3 : p - 3);
+         select;
+           when v = '0';
+             return '(HP: current tray)';
+           when v = '1';
+             return '(HP: Tray 2, main cassette)';
+           when v = '2';
+             return '(HP: manual feed)';
+           when v = '3';
+             return '(HP: manual envelope feed)';
+           when v = '4';
+             return '(HP: Tray 3 / multipurpose)';
+           when v = '5';
+             return '(HP: optional lower cassette)';
+           when v = '6';
+             return '(HP: envelope feeder)';
+           when v = '7';
+             return '(HP: automatic selection)';
+           when v = '8';
+             return '(HP: Tray 1)';
+         endsl;
+         return '(HP: high-capacity or model-specific tray)';
        end-proc;

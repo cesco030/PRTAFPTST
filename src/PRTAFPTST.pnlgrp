@@ -34,6 +34,9 @@ and QR Code bar codes.
 option 43, with and without UNISCRIPT.
 :LI.Extra bar codes: CODE39, EAN13, DATAMATRIX, PDF417, QR Code
 level H, interleaved 2 of 5.
+:LI.Paper trays: one page for each drawer you name, fed from that
+drawer with the DDS keyword DRAWER.  Each page shows the PCL paper
+source the Host Print Transform table of the printer sends for it.
 :EUL.
 :P.
 The spooled file is called PRTAFPTSTP and has user data PRTAFPTST.
@@ -86,7 +89,8 @@ Which test pages are printed.
 All sections except the extra bar codes (9 pages).
 :PT.*ALL
 :PD.
-All sections, extra bar codes included.
+All sections, extra bar codes included, but not the paper tray pages
+(they take paper from several drawers).
 :PT.*PALETTE
 :PD.
 FGID font palette (FONT keyword) and TrueType fonts (FONTNAME).
@@ -108,6 +112,9 @@ Unicode text in UTF-16 with TrueType fonts and UNISCRIPT.
 :PT.*BARCODES
 :PD.
 The page of extra bar codes.
+:PT.*TRAYS
+:PD.
+One page for each drawer of parameter TRAYS.
 :EPARML.
 :EHELP.
 .*
@@ -207,6 +214,58 @@ prtafptst_chart.jpg and prtafptst_gray.jpg (JPEG).
 :EPARML.
 :EHELP.
 .*
+:HELP NAME='PRTAFPTST/DRAWER'.Drawer for all pages (DRAWER) - Help
+:XH3.Drawer for all pages (DRAWER)
+:P.
+The drawer (paper source) of every page except the paper tray pages.
+:PARML.
+:PT.:PK def.*DFT:EPK.
+:PD.
+The drawer of the printer file: DRAWER(1).
+:PT.1-255
+:PD.
+The drawer number.
+:PT.*E1
+:PD.
+The envelope drawer.
+:EPARML.
+:P.
+How a drawer number reaches the printer depends on the printer: an
+IPDS printer driven by PSF gets it as the media source; Host Print
+Transform sends the PCL paper source command of its table (WSCST) for
+that drawer; a PDF has no trays.
+:EHELP.
+.*
+:HELP NAME='PRTAFPTST/TRAYS'.Drawers of the tray pages (TRAYS) - Help
+:XH3.Drawers of the tray pages (TRAYS)
+:P.
+The drawers of the paper tray pages, up to 8: one page for each.
+Giving drawers here prints the tray pages even when SECTIONS does not
+name *TRAYS.
+:PARML.
+:PT.:PK def.*STD:EPK.
+:PD.
+Drawers 1, 2 and 3.
+:PT.1-255
+:PD.
+A drawer number.
+:PT.*E1
+:PD.
+The envelope drawer.
+:EPARML.
+:P.
+Each tray page is fed from its drawer by the DDS keyword DRAWER on its
+first record.  It shows the drawer it asked for and, when the output
+queue leads to a printer with Host Print Transform, the PCL paper
+source command the printer's table sends for it (the table is read
+with RTVWSCST).  Write on each sheet the tray it came out of: that is
+the answer to which drawer number selects which tray of this printer.
+:P.
+Printer files have DRAWER(1).  A spooled file that names no drawer is
+printed with the DRAWER 1 entry of the table, not with automatic tray
+selection (PCL paper source 7), unless a WSCST of your own says so.
+:EHELP.
+.*
 :HELP NAME='PRTAFPTST/COMMAND/EXAMPLES'.Examples for PRTAFPTST - Help
 :XH3.Examples for PRTAFPTST
 :P.
@@ -232,6 +291,14 @@ PRTAFPTST OUTQ(PRT01) SECTIONS(*ATTR *GRAPHICS) COPIES(2)
 :EXMP.
 :P.
 Prints the attributes page and the graphics page twice on PRT01.
+:P.
+:HP2.Example 4: Which drawer feeds which tray:EHP2.
+:XMP.
+PRTAFPTST OUTQ(PRT01) SECTIONS(*TRAYS) TRAYS(1 2 3 4)
+:EXMP.
+:P.
+Prints four pages, from drawers 1 to 4, each with the PCL paper source
+the printer gets for it.
 :EHELP.
 .*
 :HELP NAME='PRTAFPTST/ERROR/MESSAGES'.Error messages for PRTAFPTST - Help
@@ -290,6 +357,11 @@ Transform converts the pages to PCL; only the eight named colours
 print in colour (see F10).  SCS: the printer cannot print *AFPDS
 spooled files.
 :LI.Queue: library, number of spooled files and text of the queue.
+:LI.Drawers: for a printer with Host Print Transform, the PCL paper
+source command its table sends for drawers 1 to 4 and the envelope
+drawer, without the common ESC&amp.l: 1=4H means drawer 1 sends
+ESC&amp.l4H, paper source 4; - means no command.  For an IPDS printer,
+the drawer number is the media source of the printer.
 :EUL.
 :EHELP.
 .*
@@ -314,6 +386,8 @@ colour patches, CODE128 and QR Code.
 :PD.TIFF G4 and JPEG logos, scaled and rotated, and a colour chart.
 :PT.Extra bar codes
 :PD.CODE39, EAN13, DATAMATRIX, PDF417, QR Code level H, ITF.
+:PT.Paper tray pages
+:PD.One page for each drawer of Tray drawers, fed from that drawer.
 :PT.Unicode / international
 :PD.Two pages of UTF-16 text: Latin, Greek, Cyrillic, Arabic and Hebrew
 with and without UNISCRIPT, Chinese, Japanese, Korean, Hindi, Thai,
@@ -340,6 +414,19 @@ Y keeps the spooled file held on the output queue, N releases it.
 :P.
 Y also converts the spooled file to the PDF file named below.
 :IMHELP NAME='PRTAFPTST/PDF'.
+:EHELP.
+.*
+:HELP NAME=PNLDRW.Drawer, all pages - Help
+:IMHELP NAME='PRTAFPTST/DRAWER'.
+:EHELP.
+.*
+:HELP NAME=PNLTRYL.Tray drawers - Help
+:XH3.Tray drawers
+:P.
+The drawers of the paper tray pages, separated by blanks: numbers from
+1 to 255 and *E1 for the envelope drawer, up to 8.  Used when Paper
+tray pages is Y.
+:IMHELP NAME='PRTAFPTST/TRAYS'.
 :EHELP.
 .*
 :HELP NAME=PNLSAMP.Font sample text - Help

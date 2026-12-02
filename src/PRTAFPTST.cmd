@@ -15,8 +15,8 @@
              PARM       KWD(SECTIONS) TYPE(*CHAR) LEN(10) RSTD(*YES) +
                           DFT(*STD) VALUES(*PALETTE *RESOURCES +
                           *ATTR *GRAPHICS *IMAGES *UNICODE +
-                          *BARCODES) SNGVAL((*STD) (*ALL)) MAX(7) +
-                          PROMPT('Sections to print')
+                          *BARCODES *TRAYS) SNGVAL((*STD) (*ALL)) +
+                          MAX(8) PROMPT('Sections to print')
 
              PARM       KWD(COPIES) TYPE(*INT2) DFT(1) RANGE(1 99) +
                           PROMPT('Copies')
@@ -40,6 +40,14 @@
              PARM       KWD(IMGDIR) TYPE(*CHAR) LEN(128) DFT(*DFT) +
                           SPCVAL((*DFT)) CASE(*MIXED) +
                           PROMPT('IFS folder of the images')
+
+             PARM       KWD(DRAWER) TYPE(*INT2) DFT(*DFT) RANGE(1 255) +
+                          SPCVAL((*DFT 0) (*E1 -1)) +
+                          PROMPT('Drawer for all pages')
+
+             PARM       KWD(TRAYS) TYPE(*INT2) DFT(*STD) RANGE(1 255) +
+                          SPCVAL((*E1 -1)) SNGVAL((*STD -2)) MAX(8) +
+                          PROMPT('Drawers of the tray pages')
 
  OUTQ:       QUAL       TYPE(*NAME) LEN(10)
              QUAL       TYPE(*NAME) LEN(10) DFT(*LIBL) +

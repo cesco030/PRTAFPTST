@@ -30,6 +30,7 @@ You get a reference sheet for designing DDS forms such as invoices, labels and r
 | `*IMAGES` | 7 | `AFPRSC`: a b/w TIFF G4 logo, a colour JPEG logo (scaled, rotated, tiny) and a 300 dpi colour test chart. The images come with the tool. |
 | `*UNICODE` | 8-9 | UTF-16 fields (CCSID 1200) with `FONTNAME`: Latin, Greek, Cyrillic, Arabic and Hebrew with and without `UNISCRIPT`, Chinese, Japanese, Korean, Hindi, Thai, combining marks, emoji, plus optional user fonts. |
 | `*BARCODES` | 10 | CODE39, EAN13, DATAMATRIX, PDF417, QR Code level H, interleaved 2 of 5. |
+| `*TRAYS` | one per drawer | Paper trays: one page for each drawer of `TRAYS`, set with the record-level DDS keyword `DRAWER`. Each page says which PCL paper source command the printer of the queue gets for it. See [Paper trays](#paper-trays). Not part of `*STD` or `*ALL`. |
 
 Every page has a header with the job, the output queue and the time, and a footer line that tells you whether the bottom margin survived. Print at 100 %, not "fit to page".
 
@@ -62,6 +63,7 @@ The pages of the sample PDF at 100 dpi; click one for the full size.
   - the file grows with the TrueType fonts it embeds.
 - **Unicode and international text.** See which scripts the WT fonts of option 43 cover on your system. The pages show that right-to-left text and Indic scripts need `UNISCRIPT` on a printer, and how pre-shaped Arabic gets through to the PDF.
 - **Bar codes.** Scan every symbology with your readers before you put one on a label.
+- **Paper trays.** Print one page per drawer and write on each sheet the tray it came out of. The pages and the panel show which PCL paper source command Host Print Transform sends for each drawer, so you know which `DRAWER` value to put in your DDS for the letterhead tray or the envelope feeder.
 - **After a change.** Print a reference set before and after a new printer, a new driver (`MFRTYPMDL`, WSCST), new PTFs or an OS upgrade, and compare.
 - **Without paper.** Preview what Host Print Transform would send to an HP printer: `OVRPRTF FILE(PRTAFPTSTP) TOSTMF('/home/me/hp.tif') WSCST(QSYS/QWPTIFFPB)` before `PRTAFPTST OUTQ(*JOB)` writes a 300 dpi TIFF instead of PCL.
 
@@ -73,7 +75,7 @@ The pages of the sample PDF at 100 dpi; click one for the full size.
 | **F4 on the output queue** | **F1 help on every field** |
 | ![Output queue list](docs/img/panel-outq-list.png) | ![Help](docs/img/panel-help.png) |
 
-*5250 displays on PUB400.COM. On the panel, F10 shows notes on colours and HP printers.*
+*5250 displays on PUB400.COM. The panel shows a remote output queue with `MFRTYPMDL(*HP4000)` and the PCL paper source command of each drawer. On the panel, F10 shows notes on colours and HP printers.*
 
 ## Using it
 
@@ -84,28 +86,73 @@ This shows the panel, which needs an interactive job:
 - choose the output queue (F4 lists them);
 - type Y or N for each section;
 - set copies, hold and duplex;
+- choose a drawer for all pages and the drawers of the tray pages;
 - choose a PDF file if you want one.
 
-Enter checks the values and shows the kind of printer behind the queue. F6 prints.
+Enter checks the values and shows the kind of printer behind the queue and, for a printer with Host Print Transform, the PCL paper source command of each drawer. F6 prints.
 
 ```
 PRTAFPTST OUTQ(*JOB) PDF('/home/me/afptest.pdf')
 SBMJOB CMD(PRTAFPTST OUTQ(PRT01) SECTIONS(*ATTR *GRAPHICS) COPIES(2))
+PRTAFPTST OUTQ(PRT01) SECTIONS(*TRAYS) TRAYS(1 2 3 4 *E1)
 ```
 With an output queue (or `*JOB`) the pages are printed at once, also in batch. The command ends with a completion message such as `Spooled file PRTAFPTSTP nbr 12 (9 pages) on QGPL/QPRINT - PDF created`, or with escape message CPF9898.
 
 | Parameter | Values |
 |---|---|
 | `OUTQ` | `*PANEL` (default), `*JOB`, or *library*/*queue* |
-| `SECTIONS` | `*STD` (default: all but `*BARCODES`, 9 pages), `*ALL`, or a list of `*PALETTE *RESOURCES *ATTR *GRAPHICS *IMAGES *UNICODE *BARCODES` |
+| `SECTIONS` | `*STD` (default: all but `*BARCODES` and `*TRAYS`, 9 pages), `*ALL` (all but `*TRAYS`, 10 pages), or a list of `*PALETTE *RESOURCES *ATTR *GRAPHICS *IMAGES *UNICODE *BARCODES *TRAYS` |
 | `COPIES` | 1-99 |
 | `HOLD` | `*NO`, `*YES` |
 | `DUPLEX` | `*NO`, `*YES`, `*TUMBLE` |
 | `PDF` | `*NONE` or an IFS path ending in `.pdf` (made with `CPYSPLF ... WSCST(*PDF)`) |
 | `SAMPLE` | `*DFT` or up to 48 characters printed in every palette row |
+| `DRAWER` | `*DFT` (the drawer of the printer file, `DRAWER(1)`), 1-255 or `*E1` (envelope): the drawer of every page except the tray pages |
+| `TRAYS` | `*STD` (drawers 1 2 3) or up to 8 drawers, 1-255 or `*E1`: one tray page for each. Giving drawers prints the tray pages even when `SECTIONS` does not name `*TRAYS` |
 | `IMGDIR` | `*DFT` (the images that come with the tool are written to `/tmp/prtafptst-<user>`) or a folder with your own `prtafptst_logo_bw.tif`, `prtafptst_logo_color.jpg`, `prtafptst_chart.jpg`, `prtafptst_gray.jpg` |
 
 The spooled file is `PRTAFPTSTP` with user data `PRTAFPTST`. Leave `/tmp/prtafptst-<user>` in place while a spooled file with images waits on a queue. The images are read when the page is printed or converted, not when it is spooled.
+
+## Paper trays
+
+`SECTIONS(*TRAYS)` prints one page for each drawer of `TRAYS`. Each page is written with its own `DRAWER` keyword on the record (DDS `DRAWER(&field)`), so one spooled file takes paper from several trays. The page shows:
+
+- the drawer it asks for, in big letters, and room to write the tray it came out of;
+- the printer of the queue and the PCL command Host Print Transform sends for that drawer, read from the printer's own table (`RTVWSCST`);
+- the IBM tables of the HP printer types and the meaning of the PCL paper source values.
+
+<a href="docs/img/page-trays.png"><img src="docs/img/page-trays.png" width="300" alt="Tray page"></a>
+
+*The DRAWER(2) page for a remote output queue with `MFRTYPMDL(*HP4000)`. Click for the full size.*
+
+How the drawer reaches the paper:
+
+- **IPDS printer driven by PSF** (`AFP(*YES)`): the drawer number is the media source of the printer; the printer decides which tray that is.
+- **PCL printer through Host Print Transform**: the drawer becomes the PCL command `ESC&l<n>H` of the paper source table in the printer's WSCST. The tables IBM supplies differ by printer type:
+
+  | `MFRTYPMDL` | Drawer 1 | Drawer 2 | Drawer 3 | Drawer 4 | `*E1` |
+  |---|---|---|---|---|---|
+  | `*HPCOLORLJ` `*HP5` `*HP6` | `&l1H` | `&l4H` | `&l5H` | - | `&l6H` |
+  | `*HP1100` | `&l1H` | `&l4H` | `&l5H` | - | `&l6H` |
+  | `*HP4000` `*HP5000` `*HP8000` | `&l4H` | `&l1H` | `&l5H` | `&l8H` | `&l6H` |
+  | `*HP5SI` | `&l8H` | `&l1H` | `&l4H` | `&l5H` | `&l6H` |
+  | `*HP4` | `&l1H` | `&l4H` | - | - | `&l3H` |
+
+  *Read with `RTVWSCST` on IBM i 7.5. `*HPCOLORLJ` uses table QWPHPCOLOR, `*HP4000` QWPHPLSRE.*
+
+  "-" means no entry: no paper source command is sent and the page comes from the tray in use. `*E1` also sends `&l1O` (landscape). `*HP4000`, `*HP5000` and `*HP8000` also map drawers 101-140 to `&l20H`-`&l59H` (high-capacity trays). Generic HP meaning of the values: 0 current tray, 1 Tray 2 (main cassette), 2 manual feed, 3 manual envelope, 4 Tray 3 / multipurpose, 5 optional lower cassette, 6 envelope feeder, 7 automatic selection, 8 Tray 1, 20 and up high-capacity trays. The values differ between models, so check the printer manual.
+- **PDF**: there are no trays.
+
+What this means in practice:
+
+- A printer file without `DRAWER` has `DRAWER(1)`, so Host Print Transform sends the drawer 1 entry of its table: `&l4H` (Tray 3 / multipurpose) on `*HP4000`, `&l1H` on `*HPCOLORLJ`. It never sends 7 (automatic selection), because no IBM table has it.
+- Host Print Transform sends the paper source once at the start and then only on the pages where the drawer changes.
+- `*HP4000` is the newest HP monochrome type of the list; `*HPCOLORLJ` is the only HP colour type, and through Host Print Transform it prints in colour only the eight named colours.
+- To get other codes (7 for automatic selection, or your own tray numbers): `RTVWSCST DEVTYPE(*TRANSFORM) MFRTYPMDL(*HP4000) SRCMBR(MYHP) SRCFILE(MYLIB/QTXTSRC)`, change the `:DWRSLT` and `:ADDDRWTBLE` tags, `CRTWSCST`, then set `MFRTYPMDL(*WSCST) WSCST(MYLIB/MYHP)` on the printer device or the remote output queue.
+- The printer's own menus (tray mapping, "use requested tray") can change what a code selects.
+- The `DRAWER` field of a record must hold four digits with leading zeros (`0002`) or `*E1 `. A drawer number padded with blanks (`   2`, `2   `) is ignored.
+
+To see the codes without a printer: `OVRPRTF FILE(PRTAFPTSTP) TOSTMF('/home/me/trays.pcl') WSCST(QSYS/QWPHPLSRE)`, run `PRTAFPTST OUTQ(*JOB) SECTIONS(*TRAYS)`, and look for `ESC&l` in the file.
 
 ## Requirements
 
@@ -121,11 +168,11 @@ Without these the pages still print; the rows that need them show missing charac
 
 1. Download `prtafptst-<version>-objects.savf` from the [release page](https://github.com/cesco030/PRTAFPTST/releases/latest).
 2. Create a save file and copy the download into it in binary. Either way works:
-   - FTP in binary mode: `put prtafptst-1.0.0-objects.savf MYLIB/PRTAFPTST`;
+   - FTP in binary mode: `put prtafptst-1.1.0-objects.savf MYLIB/PRTAFPTST`;
    - copy the file to the IFS, then run
      ```
      CRTSAVF FILE(QGPL/PRTAFPTST)
-     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.0.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
+     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.1.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
      ```
 3. Restore the objects into a library of your choice:
    ```
@@ -197,6 +244,7 @@ What the pages show on IBM i 7.5 (PUB400.COM, Transform Services) and on HP prin
   - **Fonts:** FGID fonts become the base 14 PDF fonts and are not embedded. The WT TrueType fonts are embedded whole, which is why the sample PDF is about 7 MB. Chinese, Japanese and Korean go to Adobe Asian fonts that are not embedded, so the viewer needs its Asian font pack.
   - **Ignored keywords:** Transform Services ignores `UNISCRIPT`. Arabic, Hebrew and Hindi come out unshaped and left to right, although the same spooled file prints correctly through Host Print Transform. Pre-shaped Arabic and Hebrew (presentation forms, visual order) come out right in both.
   - **Code page of FGID text:** for FGID fonts Transform Services uses the code page of system value QCHRID, whatever the `CHRID` of the printer file says. PRTAFPTST converts its text to that code page, and the PDF of a system with code page 273 has no euro sign in the FGID rows.
+- **Paper trays**: Host Print Transform turns the drawer into the PCL paper source command of the printer type's table, and the IBM tables differ (drawer 1 is `&l4H` on `*HP4000` and `&l1H` on `*HPCOLORLJ`). See [Paper trays](#paper-trays).
 - **Coded fonts** of QFNTCPL (`X0...`) bring their own base code page, so accented letters and the euro sign are missing there by design.
 
 ## Licence
