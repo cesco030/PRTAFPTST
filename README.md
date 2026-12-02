@@ -1,7 +1,7 @@
 # PRTAFPTST - AFP / DDS print quality test for IBM i
 
 > **Download:** the newest package is on the [latest release page](https://github.com/cesco030/PRTAFPTST/releases/latest). It is one save file, `prtafptst-<version>-objects.savf`. To use it, see [Installing](#installing).
-> **Example output:** [samples/prtafptst-sample.pdf](samples/prtafptst-sample.pdf), the 10 pages exactly as the IBM i PDF transform made them.
+> **Example output:** the full PDF of all 10 pages (`SECTIONS(*ALL)`), exactly as the IBM i PDF transform made it on PUB400.COM. [View it](samples/prtafptst-sample.pdf) or [download it](https://github.com/cesco030/PRTAFPTST/raw/main/samples/prtafptst-sample.pdf) (7 MB, because the TrueType fonts are embedded). Every page is also shown as a picture [below](#all-the-pages).
 
 PRTAFPTST prints a set of test pages from one externally described printer file (`DEVTYPE(*AFPDS)`, DDS keywords only, no PDF library and no third-party code). Use it to see what your printers, the print transforms and the IBM i PDF conversion really do with:
 
@@ -33,11 +33,18 @@ You get a reference sheet for designing DDS forms such as invoices, labels and r
 
 Every page has a header with the job, the output queue and the time, and a footer line that tells you whether the bottom margin survived. Print at 100 %, not "fit to page".
 
-| Page 1 - FGID palette | Page 5 - attributes and colours | Page 6 - graphics and bar codes |
-|---|---|---|
-| [![page 1](docs/img/page-01.png)](docs/img/page-01.png) | [![page 5](docs/img/page-05.png)](docs/img/page-05.png) | [![page 6](docs/img/page-06.png)](docs/img/page-06.png) |
-| **Page 7 - images (AFPRSC)** | **Page 8 - Unicode** | **Page 10 - extra bar codes** |
-| [![page 7](docs/img/page-07.png)](docs/img/page-07.png) | [![page 8](docs/img/page-08.png)](docs/img/page-08.png) | [![page 10](docs/img/page-10.png)](docs/img/page-10.png) |
+### All the pages
+
+The pages of the sample PDF at 100 dpi; click one for the full size.
+
+| | | | | |
+|---|---|---|---|---|
+| **1** FGID palette: fixed pitch | **2** FGID palette: proportional, typographic, outline | **3** TrueType, FNTCHRSET | **4** CZ6200, CDEFNT | **5** Attributes, colours, sizes |
+| <a href="docs/img/page-01.png"><img src="docs/img/page-01.png" width="150" alt="page 1"></a> | <a href="docs/img/page-02.png"><img src="docs/img/page-02.png" width="150" alt="page 2"></a> | <a href="docs/img/page-03.png"><img src="docs/img/page-03.png" width="150" alt="page 3"></a> | <a href="docs/img/page-04.png"><img src="docs/img/page-04.png" width="150" alt="page 4"></a> | <a href="docs/img/page-05.png"><img src="docs/img/page-05.png" width="150" alt="page 5"></a> |
+| **6** Graphics, bar codes | **7** Images (AFPRSC) | **8** Unicode: Latin, Greek, Cyrillic, Arabic, Hebrew | **9** Unicode: CJK, Indic, Thai, emoji | **10** Extra bar codes |
+| <a href="docs/img/page-06.png"><img src="docs/img/page-06.png" width="150" alt="page 6"></a> | <a href="docs/img/page-07.png"><img src="docs/img/page-07.png" width="150" alt="page 7"></a> | <a href="docs/img/page-08.png"><img src="docs/img/page-08.png" width="150" alt="page 8"></a> | <a href="docs/img/page-09.png"><img src="docs/img/page-09.png" width="150" alt="page 9"></a> | <a href="docs/img/page-10.png"><img src="docs/img/page-10.png" width="150" alt="page 10"></a> |
+
+*Page 9: the Chinese, Japanese and Korean rows are empty in these pictures, because they were rendered without Asian fonts; a PDF viewer with its Asian font pack shows them.*
 
 ## Use cases
 
