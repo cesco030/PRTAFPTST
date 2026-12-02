@@ -1,0 +1,333 @@
+
+  <!doctype html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+  <html>
+<head><META http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>AFP/DDS print quality test  (PRTAFPTST)</title>
+</head>
+<body bgcolor="white">
+<a name="PRTAFPTST.Top_Of_Page"></a>
+<h2>AFP/DDS print quality test  (PRTAFPTST)</h2>
+<table width="100%">
+<tr>
+<td align="left" valign="top"><b>Where allowed to run:  </b>All environments (*ALL)<br>
+<b>Threadsafe:  </b>No
+</td>
+<td align="right" valign="top">
+<a href="#PRTAFPTST.PARAMETERS.TABLE">Parameters</a><br>
+<a href="#PRTAFPTST.COMMAND.EXAMPLES">Examples</a><br>
+<a href="#PRTAFPTST.ERROR.MESSAGES">Error messages</a></td>
+</tr>
+</table>
+
+<div> <a name="PRTAFPTST"></a>
+<p>The PRTAFPTST command prints a set of test pages made with an externally described printer file of type *AFPDS (DDS keywords only).  They show what the printers, the print transforms and the PDF conversion of your system really do with fonts, text attributes, colours, lines, boxes, bar codes, images and Unicode text.
+</p>
+<p>PRTAFPTST without parameters opens a panel where you choose the output queue, the sections, the copies and an optional PDF file.  With an output queue (or *JOB) the pages are printed at once with the values of the command: this also works in a batch job (SBMJOB).
+</p>
+<p>Sections (each starts on a new page):
+</p>
+<ul>
+<li>Font palette: FGID fonts with the FONT keyword (fixed pitch, typographic, scalable outlines) and TrueType fonts with FONTNAME.
+</li>
+<li>AFP resources: FNTCHRSET raster and outline character sets with a code page, CDEFNT coded fonts.
+</li>
+<li>Text attributes: UNDERLINE, HIGHLIGHT, EDTCDE, CHRSIZ, TXTRTT, COLOR (named, RGB, CMYK, CIELAB, highlight), point sizes.
+</li>
+<li>Graphics: LINE and BOX in several widths and colours, a ruler in millimetres, resolution gratings, grey scale, a grid table, CODE128 and QR Code bar codes.
+</li>
+<li>Images: TIFF G4 and JPEG files from the IFS with AFPRSC, scaled.
+</li>
+<li>Unicode: UTF-16 text (CCSID 1200) in the WT TrueType fonts of option 43, with and without UNISCRIPT.
+</li>
+<li>Extra bar codes: CODE39, EAN13, DATAMATRIX, PDF417, QR Code level H, interleaved 2 of 5.
+</li>
+</ul>
+<p>The spooled file is called PRTAFPTSTP and has user data PRTAFPTST.
+</p>
+<p>Requirements: IBM i 7.4 or later.  Option 43 of the operating system (Additional Fonts) for the TrueType and Unicode rows, option 39 (ICU) for UNISCRIPT, IBM Transform Services (5770-TS1 option 1) for the PDF.  Without them the pages still print; the rows that need them show missing characters.
+</p>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<hr width="100%" size="2">
+
+<div>
+<h3><a name="PRTAFPTST.PARAMETERS.TABLE">Parameters</a></h3>
+<table cellspacing="0" cellpadding="4" border="1"><tr>
+<th width="10%" align="left" valign="bottom" bgcolor="aqua">Keyword</th>
+<th width="15%" align="left" valign="bottom" bgcolor="aqua">Description</th>
+<th width="30%" align="left" valign="bottom" bgcolor="aqua">Choices</th>
+<th width="10%" align="left" valign="bottom" bgcolor="aqua">Notes</th>
+</tr>
+<tr>
+<td valign="top" rowspan="3"><a href="#PRTAFPTST.OUTQ"><b>OUTQ</b></a></td>
+<td valign="top">Output queue</td>
+<td valign="top">Single values: <b><u>*PANEL</u></b>, *JOB<br>Other values: <i>Qualified object name</i></td>
+<td valign="top" rowspan="3">Optional, Positional 1</td>
+</tr>
+<tr>
+<td valign="top">Qualifier 1: Output queue</td>
+<td valign="top"><i>Name</i></td>
+</tr><tr>
+<td valign="top">Qualifier 2: Library</td>
+<td valign="top"><i>Name</i>, <b><u>*LIBL</u></b>, *CURLIB</td>
+</tr><tr>
+<td valign="top"><a href="#PRTAFPTST.SECTIONS"><b>SECTIONS</b></a></td>
+<td valign="top">Sections to print</td>
+<td valign="top">Single values: <b><u>*STD</u></b>, *ALL<br>Other values (up to 7 repetitions): *PALETTE, *RESOURCES, *ATTR, *GRAPHICS, *IMAGES, *UNICODE, *BARCODES</td>
+<td valign="top">Optional, Positional 2</td>
+</tr>
+<tr>
+<td valign="top"><a href="#PRTAFPTST.COPIES"><b>COPIES</b></a></td>
+<td valign="top">Copies</td>
+<td valign="top">1-99, <b><u>1</u></b></td>
+<td valign="top">Optional, Positional 3</td>
+</tr>
+<tr>
+<td valign="top"><a href="#PRTAFPTST.HOLD"><b>HOLD</b></a></td>
+<td valign="top">Hold spooled file</td>
+<td valign="top"><b><u>*NO</u></b>, *YES</td>
+<td valign="top">Optional, Positional 4</td>
+</tr>
+<tr>
+<td valign="top"><a href="#PRTAFPTST.DUPLEX"><b>DUPLEX</b></a></td>
+<td valign="top">Print on both sides</td>
+<td valign="top"><b><u>*NO</u></b>, *YES, *TUMBLE</td>
+<td valign="top">Optional, Positional 5</td>
+</tr>
+<tr>
+<td valign="top"><a href="#PRTAFPTST.PDF"><b>PDF</b></a></td>
+<td valign="top">PDF file to create</td>
+<td valign="top"><i>Character value</i>, <b><u>*NONE</u></b></td>
+<td valign="top">Optional, Positional 6</td>
+</tr>
+<tr>
+<td valign="top"><a href="#PRTAFPTST.SAMPLE"><b>SAMPLE</b></a></td>
+<td valign="top">Sample text of the palette</td>
+<td valign="top"><i>Character value</i>, <b><u>*DFT</u></b></td>
+<td valign="top">Optional, Positional 7</td>
+</tr>
+<tr>
+<td valign="top"><a href="#PRTAFPTST.IMGDIR"><b>IMGDIR</b></a></td>
+<td valign="top">IFS folder of the images</td>
+<td valign="top"><i>Character value</i>, <b><u>*DFT</u></b></td>
+<td valign="top">Optional, Positional 8</td>
+</tr>
+</table>
+
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+</div>
+<div> <a name="PRTAFPTST.OUTQ"></a>
+<h3>Output queue (OUTQ)</h3>
+<p>Where the spooled file goes.
+</p>
+<dl>
+<dt><b><u>*PANEL</u></b></dt>
+<dd>The panel is shown, where you choose the values and print with F6.  Needs an interactive job.
+</dd>
+<dt><b>*JOB</b></dt>
+<dd>The output queue of the job (see WRKJOB, option 2).
+</dd>
+<dt><b><i>output-queue-name</i></b></dt>
+<dd>The name of the output queue.
+</dd>
+</dl>
+<p>The possible library values are:
+</p>
+<dl>
+<dt><b><u>*LIBL</u></b></dt>
+<dd>The library list is searched.
+</dd>
+<dt><b>*CURLIB</b></dt>
+<dd>The current library of the job.
+</dd>
+<dt><b><i>library-name</i></b></dt>
+<dd>The library of the output queue.
+</dd>
+</dl>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<div> <a name="PRTAFPTST.SECTIONS"></a>
+<h3>Sections to print (SECTIONS)</h3>
+<p>Which test pages are printed.
+</p>
+<dl>
+<dt><b><u>*STD</u></b></dt>
+<dd>All sections except the extra bar codes (9 pages).
+</dd>
+<dt><b>*ALL</b></dt>
+<dd>All sections, extra bar codes included.
+</dd>
+<dt><b>*PALETTE</b></dt>
+<dd>FGID font palette (FONT keyword) and TrueType fonts (FONTNAME).
+</dd>
+<dt><b>*RESOURCES</b></dt>
+<dd>FNTCHRSET character sets with code pages and CDEFNT coded fonts.
+</dd>
+<dt><b>*ATTR</b></dt>
+<dd>Text attributes, colours and point sizes.
+</dd>
+<dt><b>*GRAPHICS</b></dt>
+<dd>Lines, boxes, ruler, resolution, greys, CODE128 and QR Code.
+</dd>
+<dt><b>*IMAGES</b></dt>
+<dd>TIFF and JPEG images from the IFS (AFPRSC).
+</dd>
+<dt><b>*UNICODE</b></dt>
+<dd>Unicode text in UTF-16 with TrueType fonts and UNISCRIPT.
+</dd>
+<dt><b>*BARCODES</b></dt>
+<dd>The page of extra bar codes.
+</dd>
+</dl>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<div> <a name="PRTAFPTST.COPIES"></a>
+<h3>Copies (COPIES)</h3>
+<p>Number of copies of the spooled file, from 1 to 99.
+</p>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<div> <a name="PRTAFPTST.HOLD"></a>
+<h3>Hold spooled file (HOLD)</h3>
+<p>Whether the spooled file is held on the output queue.
+</p>
+<dl>
+<dt><b><u>*NO</u></b></dt>
+<dd>The spooled file is released and a writer can print it.
+</dd>
+<dt><b>*YES</b></dt>
+<dd>The spooled file stays held, for example to look at it or to convert it yourself.
+</dd>
+</dl>
+<p>When a PDF is asked for, the spooled file is held while the PDF is made and released afterwards, unless HOLD(*YES) is given.
+</p>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<div> <a name="PRTAFPTST.DUPLEX"></a>
+<h3>Print on both sides (DUPLEX)</h3>
+<dl>
+<dt><b><u>*NO</u></b></dt>
+<dd>One side of the paper.
+</dd>
+<dt><b>*YES</b></dt>
+<dd>Both sides, turned on the long edge.
+</dd>
+<dt><b>*TUMBLE</b></dt>
+<dd>Both sides, turned on the short edge.
+</dd>
+</dl>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<div> <a name="PRTAFPTST.PDF"></a>
+<h3>PDF file to create (PDF)</h3>
+<p>The spooled file is also converted to PDF with CPYSPLF WSCST(*PDF) (IBM Transform Services, 5770-TS1 option 1).  An existing file is replaced.
+</p>
+<dl>
+<dt><b><u>*NONE</u></b></dt>
+<dd>No PDF.
+</dd>
+<dt><b><i>path-name</i></b></dt>
+<dd>Absolute path of the PDF file on the IFS, ending in .pdf.  The folder must exist.  Example: '/home/myuser/prtafptst.pdf'.
+</dd>
+</dl>
+<p>The PDF shows what Transform Services makes of the page, which is not always what a printer makes of it: Transform Services ignores UNISCRIPT and CHRSIZ, maps FGID fonts to the base PDF fonts and embeds the TrueType fonts.
+</p>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<div> <a name="PRTAFPTST.SAMPLE"></a>
+<h3>Sample text of the palette (SAMPLE)</h3>
+<p>The text printed in every row of the font palette, up to 48 characters.  Type the characters you need to check, for example the letters of your language.
+</p>
+<dl>
+<dt><b><u>*DFT</u></b></dt>
+<dd>Letters, digits, accented letters and symbols, the euro sign included.
+</dd>
+<dt><b><i>text</i></b></dt>
+<dd>Your text.
+</dd>
+</dl>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<div> <a name="PRTAFPTST.IMGDIR"></a>
+<h3>IFS folder of the images (IMGDIR)</h3>
+<p>Where the images section takes its files from.
+</p>
+<dl>
+<dt><b><u>*DFT</u></b></dt>
+<dd>The four images that come with the tool (table PRTAFPTSTI) are written to folder /tmp/prtafptst-<i>user</i> and printed from there.  Leave them there while the spooled file waits to be printed: the images are read when the page is printed or converted.
+</dd>
+<dt><b><i>path-name</i></b></dt>
+<dd>A folder with your own files of the same names: prtafptst_logo_bw.tif (TIFF G4), prtafptst_logo_color.jpg, prtafptst_chart.jpg and prtafptst_gray.jpg (JPEG).
+</dd>
+</dl>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<hr width="100%" size="2">
+<div> <a name="PRTAFPTST.COMMAND.EXAMPLES"></a>
+<h3>Examples for PRTAFPTST</h3>
+<p><b>Example 1: The panel</b>
+</p>
+<p>
+<pre>
+PRTAFPTST
+</pre>
+</p>
+<p>Shows the panel.  F4 lists the output queues, Enter checks the values and shows the kind of printer of the queue, F6 prints.
+</p>
+<p><b>Example 2: Pages and PDF in batch</b>
+</p>
+<p>
+<pre>
+SBMJOB CMD(PRTAFPTST OUTQ(*JOB) PDF('/home/me/afptest.pdf'))
+</pre>
+</p>
+<p>Prints all standard sections to the output queue of the batch job and writes the PDF.
+</p>
+<p><b>Example 3: Two sections on a printer</b>
+</p>
+<p>
+<pre>
+PRTAFPTST OUTQ(PRT01) SECTIONS(*ATTR *GRAPHICS) COPIES(2)
+</pre>
+</p>
+<p>Prints the attributes page and the graphics page twice on PRT01.
+</p>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+<hr width="100%" size="2">
+<div> <a name="PRTAFPTST.ERROR.MESSAGES"></a>
+<h3>Error messages for PRTAFPTST</h3>
+<h3>*ESCAPE Messages</h3>
+<dl>
+<dt><b>CPF9898</b></dt>
+<dd>&amp;1.  The text tells what went wrong: output queue or folder not found, no interactive job for OUTQ(*PANEL), PDF not created.
+</dd>
+</dl>
+</div>
+<table width="100%">
+<tr><td align="right"><a href="#PRTAFPTST.Top_Of_Page">Top</a></td></tr>
+</table>
+</body>
+</html>
