@@ -35,7 +35,7 @@
 
        dcl-ds sectList_t qualified template;
          count int(5);
-         item  char(10) dim(8);
+         item  char(10) dim(9);
        end-ds;
        dcl-ds trayList_t qualified template;
          count int(5);
@@ -347,6 +347,7 @@
          SIMG   = 'Y';
          SXBC   = 'N';
          SUNI   = 'Y';
+         SFNT   = 'N';
          COPIES = 1;
          HOLD   = 'N';
          DUPLEX = '*NO';
@@ -380,6 +381,7 @@
              // the built-in defaults
            elseif s = '*ALL';
              SXBC = 'Y';
+             SFNT = 'Y';
            else;
              SPAL = 'N';
              SRES = 'N';
@@ -405,6 +407,8 @@
                    SXBC = 'Y';
                  when pSect.item(i) = '*TRAYS';
                    STRY = 'Y';
+                 when pSect.item(i) = '*FONTCOL';
+                   SFNT = 'Y';
                endsl;
              endfor;
            endif;
@@ -545,7 +549,8 @@
          lkSecs = 0;
          if yesNo(SPAL) = '?' or yesNo(SRES) = '?' or yesNo(SATT) = '?'
            or yesNo(SGRA) = '?' or yesNo(SIMG) = '?' or yesNo(SXBC) = '?'
-           or yesNo(SUNI) = '?' or yesNo(STRY) = '?';
+           or yesNo(SUNI) = '?' or yesNo(STRY) = '?'
+           or yesNo(SFNT) = '?';
            scr.eSect = *on;
            setError('Sections: type Y or N');
          else;
@@ -571,6 +576,9 @@
              lkSecs += 1;
            endif;
            if yesNo(STRY) = 'Y';
+             lkSecs += 1;
+           endif;
+           if yesNo(SFNT) = 'Y';
              lkSecs += 1;
            endif;
            if lkSecs = 0;
@@ -941,6 +949,7 @@
          lkOpt.secGraf   = yesNo(SGRA);
          lkOpt.secImg    = yesNo(SIMG);
          lkOpt.secUni    = yesNo(SUNI);
+         lkOpt.secFcol   = yesNo(SFNT);
          lkOpt.copies    = COPIES;
          if DRWALL <> '*DFT';
            lkOpt.drawer  = DRWALL;

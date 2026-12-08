@@ -15,8 +15,9 @@
              PARM       KWD(SECTIONS) TYPE(*CHAR) LEN(10) RSTD(*YES) +
                           DFT(*STD) VALUES(*PALETTE *RESOURCES +
                           *ATTR *GRAPHICS *IMAGES *UNICODE +
-                          *BARCODES *TRAYS) SNGVAL((*STD) (*ALL)) +
-                          MAX(8) PROMPT('Sections to print')
+                          *BARCODES *TRAYS *FONTCOL) +
+                          SNGVAL((*STD) (*ALL)) +
+                          MAX(9) PROMPT('Sections to print')
 
              PARM       KWD(COPIES) TYPE(*INT2) DFT(1) RANGE(1 99) +
                           PROMPT('Copies')

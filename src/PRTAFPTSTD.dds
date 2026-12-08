@@ -18,27 +18,27 @@
      A                                      CF10(10 'Colour notes')
      A                                      CA12(12 'Cancel')
      A          H                           HLPPNLGRP(PNLOUTQ PRTAFPTST)
-     A                                      HLPARA(06 002 07 079)
+     A                                      HLPARA(05 002 06 079)
      A          H                           HLPPNLGRP(PNLPRT PRTAFPTST)
-     A                                      HLPARA(08 002 10 079)
+     A                                      HLPARA(07 002 09 079)
      A          H                           HLPPNLGRP(PNLSECT PRTAFPTST)
-     A                                      HLPARA(11 002 19 044)
+     A                                      HLPARA(10 002 19 044)
      A          H                           HLPPNLGRP(PNLCOPY PRTAFPTST)
-     A                                      HLPARA(12 046 12 079)
+     A                                      HLPARA(11 046 11 079)
      A          H                           HLPPNLGRP(PNLHOLD PRTAFPTST)
-     A                                      HLPARA(13 046 13 079)
+     A                                      HLPARA(12 046 12 079)
      A          H                           HLPPNLGRP(PNLDUPLX PRTAFPTST)
-     A                                      HLPARA(14 046 14 079)
+     A                                      HLPARA(13 046 13 079)
      A          H                           HLPPNLGRP(PNLOBIN PRTAFPTST)
-     A                                      HLPARA(15 046 15 079)
+     A                                      HLPARA(14 046 14 079)
      A          H                           HLPPNLGRP(PNLPDF PRTAFPTST)
-     A                                      HLPARA(16 046 16 079)
+     A                                      HLPARA(15 046 15 079)
      A          H                           HLPPNLGRP(PNLDRW PRTAFPTST)
-     A                                      HLPARA(17 046 17 079)
+     A                                      HLPARA(16 046 16 079)
      A          H                           HLPPNLGRP(PNLTRYL PRTAFPTST)
-     A                                      HLPARA(18 046 18 079)
+     A                                      HLPARA(17 046 17 079)
      A          H                           HLPPNLGRP(PNLTRYB PRTAFPTST)
-     A                                      HLPARA(19 046 19 079)
+     A                                      HLPARA(18 046 18 079)
      A          H                           HLPPNLGRP(PNLSAMP PRTAFPTST)
      A                                      HLPARA(20 002 20 079)
      A          H                           HLPPNLGRP(PNLIMG PRTAFPTST)
@@ -59,76 +59,79 @@
      A                                  4  2'Type choices, press Enter to'
      A                                  4 31'check,'
      A                                  4 38'F6=Print.'
-     A                                  6  2'Output queue  . . . . . . . .'
-     A            OUTQ          10A  B  6 33
+     A                                  5  2'Output queue  . . . . . . . .'
+     A            OUTQ          10A  B  5 33
      A  31                                  DSPATR(RI PC)
-     A                                  6 46'Name, *JOB, F4=List'
+     A                                  5 46'Name, *JOB, F4=List'
      A                                      COLOR(BLU)
-     A                                  7  2'  Library . . . . . . . . . .'
-     A            OUTQL         10A  B  7 33
+     A                                  6  2'  Library . . . . . . . . . .'
+     A            OUTQL         10A  B  6 33
      A  32                                  DSPATR(RI PC)
-     A                                  7 46'Name, *LIBL'
+     A                                  6 46'Name, *LIBL'
      A                                      COLOR(BLU)
-     A                                  8  2'Printer . . . . . . . . . . :'
-     A            DEVINF        46A  O  8 33
+     A                                  7  2'Printer . . . . . . . . . . :'
+     A            DEVINF        46A  O  7 33
      A  50                                  COLOR(PNK)
      A  51                                  COLOR(WHT)
-     A                                  9  2'Queue . . . . . . . . . . . :'
-     A            OQINF         46A  O  9 33
-     A                                 10  2'Drawers (paper source)  . . :'
-     A            TRYINF        46A  O 10 33
-     A                                 11  2'Sections to print (Y/N)'
+     A                                  8  2'Queue . . . . . . . . . . . :'
+     A            OQINF         46A  O  8 33
+     A                                  9  2'Drawers (paper source)  . . :'
+     A            TRYINF        46A  O  9 33
+     A                                 10  2'Sections to print (Y/N)'
      A                                      DSPATR(HI)
-     A                                 11 46'Print options'
+     A                                 10 46'Print options'
      A                                      DSPATR(HI)
-     A                                 12  4'FGID font palette . . . .'
-     A            SPAL           1A  B 12 32
+     A                                 11  4'FGID font palette . . . .'
+     A            SPAL           1A  B 11 32
      A  33                                  DSPATR(RI PC)
-     A                                 13  4'FNTCHRSET / CDEFNT  . . .'
-     A            SRES           1A  B 13 32
+     A                                 12  4'FNTCHRSET / CDEFNT  . . .'
+     A            SRES           1A  B 12 32
      A  33                                  DSPATR(RI PC)
-     A                                 14  4'Attributes, colours, sizes'
-     A            SATT           1A  B 14 32
+     A                                 13  4'Attributes, colours, sizes'
+     A            SATT           1A  B 13 32
      A  33                                  DSPATR(RI PC)
-     A                                 15  4'Graphics, 1D/2D bar codes'
-     A            SGRA           1A  B 15 32
+     A                                 14  4'Graphics, 1D/2D bar codes'
+     A            SGRA           1A  B 14 32
      A  33                                  DSPATR(RI PC)
-     A                                 16  4'IFS images (AFPRSC) . . .'
-     A            SIMG           1A  B 16 32
+     A                                 15  4'IFS images (AFPRSC) . . .'
+     A            SIMG           1A  B 15 32
      A  33                                  DSPATR(RI PC)
-     A                                 17  4'Extra bar codes . . . . .'
-     A            SXBC           1A  B 17 32
+     A                                 16  4'Extra bar codes . . . . .'
+     A            SXBC           1A  B 16 32
      A  33                                  DSPATR(RI PC)
-     A                                 18  4'Unicode / international .'
-     A            SUNI           1A  B 18 32
+     A                                 17  4'Unicode / international .'
+     A            SUNI           1A  B 17 32
      A  33                                  DSPATR(RI PC)
-     A                                 19  4'Paper tray pages  . . . .'
-     A            STRY           1A  B 19 32
+     A                                 18  4'Paper tray pages  . . . .'
+     A            STRY           1A  B 18 32
      A  33                                  DSPATR(RI PC)
-     A                                 12 48'Copies  . . . . . .'
-     A            COPIES         2Y 0B 12 70
+     A                                 19  4'Font Collection 5733-B45 '
+     A            SFNT           1A  B 19 32
+     A  33                                  DSPATR(RI PC)
+     A                                 11 48'Copies  . . . . . .'
+     A            COPIES         2Y 0B 11 70
      A                                      EDTCDE(Z)
      A  34                                  DSPATR(RI PC)
-     A                                 13 48'Hold spooled file .'
-     A            HOLD           1A  B 13 70
+     A                                 12 48'Hold spooled file .'
+     A            HOLD           1A  B 12 70
      A  35                                  DSPATR(RI PC)
-     A                                 14 48'Duplex  . . . . . .'
-     A            DUPLEX         7A  B 14 70
+     A                                 13 48'Duplex  . . . . . .'
+     A            DUPLEX         7A  B 13 70
      A  36                                  DSPATR(RI PC)
-     A                                 15 48'Output bin  . . . .'
-     A            OBIN           5A  B 15 70
+     A                                 14 48'Output bin  . . . .'
+     A            OBIN           5A  B 14 70
      A  42                                  DSPATR(RI PC)
-     A                                 16 48'Also create PDF . .'
-     A            PDF            1A  B 16 70
+     A                                 15 48'Also create PDF . .'
+     A            PDF            1A  B 15 70
      A  37                                  DSPATR(RI PC)
-     A                                 17 48'Drawer, all pages .'
-     A            DRWALL         4A  B 17 70
+     A                                 16 48'Drawer, all pages .'
+     A            DRWALL         4A  B 16 70
      A  40                                  DSPATR(RI PC)
-     A                                 18 48'Tray drawers'
-     A            TRAYLS        18A  B 18 62
+     A                                 17 48'Tray drawers'
+     A            TRAYLS        18A  B 17 62
      A  41                                  DSPATR(RI PC)
-     A                                 19 48'Tray out bins'
-     A            TRAYOB        18A  B 19 62
+     A                                 18 48'Tray out bins'
+     A            TRAYOB        18A  B 18 62
      A  43                                  DSPATR(RI PC)
      A                                 20  2'Font sample text  . .'
      A            SAMPLE        48A  B 20 26

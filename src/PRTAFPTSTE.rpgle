@@ -10,6 +10,8 @@
       *   - FGID font palette (FONT): fixed pitch, typographic,
       *     scalable outlines with *POINTSIZE height/width
       *   - AFP resources: FNTCHRSET (raster + scalable CZ6200), CDEFNT
+      *   - AFP Font Collection (5733-B45): installed options, outline
+      *     fonts of QFNT18 next to the FGID they replace
       *   - attributes: UNDERLINE, HIGHLIGHT, EDTCDE, CHRSIZ, TXTRTT,
       *     COLOR (named, RGB, CMYK, CIELAB, HIGHLIGHT), point sizes
       *   - graphics: LINE (widths/colours), 18 cm ruler in 1 mm,
@@ -123,6 +125,7 @@
        opt.secGraf = 'Y';
        opt.secImg  = 'Y';
        opt.secUni  = 'Y';
+       opt.secFcol = 'Y';
        opt.copies  = 1;
        opt.hold    = ' ';
        opt.duplex  = ' ';
@@ -259,6 +262,14 @@
          startPage('Extra bar codes: CODE39 EAN13 DATAMATRIX ' +
                    'PDF417 QR(H) ITF');
          extraBarcodes();
+         endPage();
+       endif;
+
+       // =============== AFP Font Collection (5733-B45) ================
+       if opt.secFcol = 'Y';
+         startPage('AFP Font Collection for IBM i (5733-B45): ' +
+                   'outline fonts');
+         fontCollectionPage();
          endPage();
        endif;
 
@@ -403,12 +414,18 @@
            fgid char(10) const;
            name varchar(80) const;
            prop varchar(14) const;
+           // other sample text (CCSID 1144), e.g. for OCR fonts
+           txt  varchar(48) ccsid(*hex) const options(*nopass);
          end-pi;
 
          need(ROW_H);
          NLBL = %trim(fgid) + '  ' + name;
          NPRP = prop;
-         NSMP = cvt(sample : sysCp);
+         if %parms() >= 4;
+           NSMP = cvt(txt : sysCp);
+         else;
+           NSMP = cvt(sample : sysCp);
+         endif;
          NFNT = %trim(fgid);
          NY   = y + 0.370;
          NLY  = y + 0.495;
@@ -427,6 +444,8 @@
            pw   packed(4:1) const;
            name varchar(80) const;
            prop varchar(14) const;
+           // other sample text (bytes of the code page cdp as they are)
+           txt  varchar(48) ccsid(*hex) const options(*nopass);
          end-pi;
          dcl-s h packed(7:3);
 
@@ -438,7 +457,9 @@
          need(h);
          CLBL = %trim(chs) + '  ' + name;
          CPRP = prop;
-         if ps > 12;
+         if %parms() >= 7;
+           CSMP = txt;
+         elseif ps > 12;
            CSMP = cvt('AaBbGg 0123 àèé ' + EURO + '£' : 1144);
          else;
            CSMP = cvt(sample : 1144);
@@ -702,6 +723,169 @@
          codedRow('X0GP12'  : 'Gothic proportional' : 'prop sans');
          codedRow('X0ESTR'  : 'Essay'             : 'prop serif');
          codedRow('X0DOTR'  : 'Book'              : 'prop serif');
+       end-proc;
+
+      *=================================================================
+      * AFP Font Collection for IBM i (5733-B45), supplied by IBM at no
+      * charge: which options are installed, then the outline fonts of
+      * option 1 (library QFNT18, FNTCHRSET CZ....) under the FGID they
+      * replace. FONT(fgid) rows show what the printer or transform
+      * makes of the FGID; FNTCHRSET rows name the outline itself.
+      *=================================================================
+       dcl-proc fontCollectionPage;
+         dcl-s ocr   varchar(48) ccsid(*hex);
+         dcl-s have  ind;
+
+         // OCR fonts: their own code pages (T1000892/T1000893) and
+         // glyph sets; letters, digits and a few invariant symbols
+         ocr = 'ABCDEFGHIJKLM abcdefgh 0123456789 +-/.';
+
+         section('Installed options of 5733-B45 (font libraries)' :
+                 'Checked in QSYS when the page is printed. The print ' +
+                 'writers and transforms search these libraries by default');
+         libRow('QFNTB45' : '*BASE' :
+                'AFP Font Collection V3.1 for IBM i');
+         have = libRow('QFNT18' : 'Option 1' :
+                       'Outline fonts: Latin, Cyrillic, Greek, Arabic, ' +
+                       'Thai... (FNTCHRSET CZ...)');
+         libRow('QFNT68' : 'Options 2-5' :
+                'Outline fonts: Japanese, Korean, Simplified and ' +
+                'Traditional Chinese');
+         libRow('QFNT16' : 'Option 6' : 'Raster fonts, 300 pel');
+         libRow('QFNT17' : 'Option 7' : 'Raster fonts, 240 pel');
+         libRow('QFNT67' : 'Options 8-11' :
+                'Raster fonts: Japanese, Korean, Simplified and ' +
+                'Traditional Chinese');
+
+         if not have;
+           need(4 * ROW_H);
+           y += 0.300;
+           putText(y + 0.370 : 1.200 : '2305' : 9.0 :
+                   'Option 1 (library QFNT18) is not installed: ' +
+                   'no outline font to show.');
+           y += ROW_H;
+           putText(y + 0.370 : 1.200 : '2304' : 8.0 :
+                   'IBM supplies 5733-B45 at no charge. Install its ' +
+                   '*BASE and option 1, then print this page again:');
+           y += ROW_H;
+           putText(y + 0.370 : 1.200 : '2304' : 8.0 :
+                   'it shows each FGID font next to the outline font ' +
+                   'of the same typeface.');
+           y += ROW_H;
+           fcNotes();
+           return;
+         endif;
+
+         section('K) Monospaced: FONT(fgid), then the outline of QFNT18' :
+                 'Same size: 10 cpi = 12 pt, 12 cpi = 10 pt. Code page ' +
+                 'T1001144 (Latin-1 with euro), the OCR fonts their own');
+         fixedRow('11'   : 'Courier 10'          : 'mono serif');
+         charsetRow('CZ4200' : 'T1001144' : 12.0 : 12.0 :
+                    'Courier 12 pt' : 'outline');
+         fixedRow('46'   : 'Courier Bold 10'     : 'mono serif');
+         charsetRow('CZ4400' : 'T1001144' : 12.0 : 12.0 :
+                    'Courier Bold 12 pt' : 'outline');
+         fixedRow('12'   : 'Prestige 10'         : 'mono serif');
+         charsetRow('CZ7200' : 'T1001144' : 12.0 : 12.0 :
+                    'Prestige 12 pt' : 'outline');
+         fixedRow('111'  : 'Prestige Bold 12'    : 'mono serif');
+         charsetRow('CZ7400' : 'T1001144' : 10.0 : 10.0 :
+                    'Prestige Bold 10 pt' : 'outline');
+         fixedRow('112'  : 'Prestige Italic 12'  : 'mono serif');
+         charsetRow('CZ7300' : 'T1001144' : 10.0 : 10.0 :
+                    'Prestige Italic 10 pt' : 'outline');
+         fixedRow('87'   : 'Letter Gothic 12'    : 'mono sans');
+         charsetRow('CZ5200' : 'T1001144' : 10.0 : 10.0 :
+                    'Letter Gothic 10 pt' : 'outline');
+         fixedRow('110'  : 'Letter Gothic Bold 12' : 'mono sans');
+         charsetRow('CZ5400' : 'T1001144' : 10.0 : 10.0 :
+                    'Letter Gothic Bold 10 pt' : 'outline');
+         fixedRow('19'   : 'OCR-A 10'            : 'mono OCR' : ocr);
+         charsetRow('CZ920A' : 'T1000892' : 12.0 : 12.0 :
+                    'OCR-A 12 pt' : 'outline OCR' : ocr);
+         fixedRow('3'    : 'OCR-B 10'            : 'mono OCR' : ocr);
+         charsetRow('CZ920B' : 'T1000893' : 12.0 : 12.0 :
+                    'OCR-B 12 pt' : 'outline OCR' : ocr);
+
+         section('L) Proportional: FONT(fgid), then the outline of QFNT18' :
+                 'Helvetica and Times New Roman as outlines, Boldface ' +
+                 '(PSM) and Bookmaster');
+         fontRow('2304'  : 11.0 : 11.0 : 'Helvetica'      : 'prop sans');
+         charsetRow('CZH200' : 'T1001144' : 11.0 : 11.0 :
+                    'Helvetica 11 pt' : 'outline');
+         fontRow('2305'  : 11.0 : 11.0 : 'Helvetica Bold' : 'prop sans');
+         charsetRow('CZH400' : 'T1001144' : 11.0 : 11.0 :
+                    'Helvetica Bold 11 pt' : 'outline');
+         fontRow('2308'  : 11.0 : 11.0 : 'Times New Roman' : 'prop serif');
+         charsetRow('CZN200' : 'T1001144' : 11.0 : 11.0 :
+                    'Times New Roman 11 pt' : 'outline');
+         fontRow('2310'  : 11.0 : 11.0 : 'Times NR Italic' : 'prop serif');
+         charsetRow('CZN300' : 'T1001144' : 11.0 : 11.0 :
+                    'Times NR Italic 11 pt' : 'outline');
+         fixedRow('159'  : 'Boldface (PSM)'      : 'prop serif');
+         charsetRow('CZ8400' : 'T1001144' : 12.0 : 12.0 :
+                    'Boldface 12 pt' : 'outline');
+         charsetRow('CZB200' : 'T1001144' : 11.0 : 11.0 :
+                    'Bookmaster 11 pt' : 'outline');
+         charsetRow('CZB300' : 'T1001144' : 11.0 : 11.0 :
+                    'Bookmaster Italic 11 pt' : 'outline');
+         fcNotes();
+       end-proc;
+
+      *=================================================================
+      * One row of the 5733-B45 table: library, option, installed?
+      *=================================================================
+       dcl-proc libRow;
+         dcl-pi *n ind;
+           lib   varchar(10) const;
+           optn  varchar(14) const;
+           descr varchar(90) const;
+         end-pi;
+         dcl-pr access int(10) extproc('access');
+           path pointer value options(*string);
+           amode int(10) value;
+         end-pr;
+         dcl-s found ind;
+
+         found = (access('/QSYS.LIB/' + lib + '.LIB' : 0) = 0);
+         need(ROW_H);
+         putText(y + 0.370 : 1.200 : '2305' : 8.0 : lib);
+         putText(y + 0.370 : 3.000 : '2304' : 8.0 : optn);
+         putText(y + 0.370 : 5.200 : '2304' : 8.0 : descr);
+         if found;
+           putText(y + 0.370 : 16.200 : '2305' : 8.0 : 'installed');
+         else;
+           putText(y + 0.370 : 16.200 : '2304' : 8.0 : 'not installed');
+         endif;
+         y += ROW_H;
+         return found;
+       end-proc;
+
+      *=================================================================
+      * Notes of the 5733-B45 page
+      *=================================================================
+       dcl-proc fcNotes;
+         dcl-s i int(10);
+         dcl-s n varchar(130) dim(6);
+
+         n(1) = 'FONT(fgid) names a typeface by number only: each ' +
+                'printer or transform picks its own font for it.';
+         n(2) = 'FNTCHRSET(CZ...) names the outline itself; the print ' +
+                'writer or transform loads it from QFNT18.';
+         n(3) = 'PDF (Transform Services): FONT(fgid) becomes a standard ' +
+                'PDF font (Courier, Helvetica, Times), not embedded,';
+         n(4) = '  also with 5733-B45 installed; a named FNTCHRSET is ' +
+                'put into the PDF, so the typeface is kept.';
+         n(5) = 'IPDS printers (PSF) may support only raster or only ' +
+                'outline fonts: see the printer documentation.';
+         n(6) = '5733-B45 is supplied by IBM at no charge; QFNTCPL ' +
+                '(OS option 8) only has 240-pel raster fonts.';
+         section('Notes' : 'What the two kinds of row show');
+         for i = 1 to %elem(n);
+           need(0.420);
+           putText(y + 0.330 : 1.200 : '2304' : 8.0 : n(i));
+           y += 0.420;
+         endfor;
        end-proc;
 
       *=================================================================

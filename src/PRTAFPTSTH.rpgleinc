@@ -45,4 +45,6 @@
          // its text (blank = trayBin)
          trayObn   zoned(5:0) dim(8);
          trayBinX  char(100) dim(8);
+         // AFP Font Collection (5733-B45) page: 'Y' / 'N'
+         secFcol   char(1);
        end-ds;

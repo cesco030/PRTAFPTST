@@ -86,11 +86,13 @@ Which test pages are printed.
 :PARML.
 :PT.:PK def.*STD:EPK.
 :PD.
-All sections except the extra bar codes (9 pages).
+All sections except the extra bar codes and the AFP Font Collection
+page (9 pages).
 :PT.*ALL
 :PD.
-All sections, extra bar codes included, but not the paper tray pages
-(they take paper from several drawers).
+All sections, extra bar codes and the AFP Font Collection page
+included, but not the paper tray pages (they take paper from several
+drawers).
 :PT.*PALETTE
 :PD.
 FGID font palette (FONT keyword) and TrueType fonts (FONTNAME).
@@ -115,6 +117,11 @@ The page of extra bar codes.
 :PT.*TRAYS
 :PD.
 One page for each drawer of parameter TRAYS.
+:PT.*FONTCOL
+:PD.
+The AFP Font Collection for IBM i (5733-B45): which of its options are
+installed, then each FGID next to the outline font of option 1 (library
+QFNT18) that has its typeface.  Without option 1 the page says so.
 :EPARML.
 :EHELP.
 .*
@@ -441,6 +448,11 @@ colour patches, CODE128 and QR Code.
 :PD.Two pages of UTF-16 text: Latin, Greek, Cyrillic, Arabic and Hebrew
 with and without UNISCRIPT, Chinese, Japanese, Korean, Hindi, Thai,
 emoji.
+:PT.Font Collection 5733-B45
+:PD.The installed options of the AFP Font Collection for IBM i, then
+the FGID fonts next to the outline fonts of option 1 (QFNT18):
+Courier, Prestige, Letter Gothic, OCR-A, OCR-B, Helvetica, Times New
+Roman, Boldface, Bookmaster.  IBM supplies the product at no charge.
 :EPARML.
 :EHELP.
 .*

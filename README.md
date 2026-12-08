@@ -30,6 +30,7 @@ You get a reference sheet for designing DDS forms such as invoices, labels and r
 | `*IMAGES` | 7 | `AFPRSC`: a b/w TIFF G4 logo, a colour JPEG logo (scaled, rotated, tiny) and a 300 dpi colour test chart. The images come with the tool. |
 | `*UNICODE` | 8-9 | UTF-16 fields (CCSID 1200) with `FONTNAME`: Latin, Greek, Cyrillic, Arabic and Hebrew with and without `UNISCRIPT`, Chinese, Japanese, Korean, Hindi, Thai, combining marks, emoji, plus optional user fonts. |
 | `*BARCODES` | 10 | CODE39, EAN13, DATAMATRIX, PDF417, QR Code level H, interleaved 2 of 5. |
+| `*FONTCOL` | 11-12 | The AFP Font Collection for IBM i (5733-B45, supplied by IBM at no charge): which of its options are installed, then each FGID font next to the outline font of option 1 (library QFNT18) with the same typeface: Courier, Prestige, Letter Gothic, OCR-A, OCR-B, Helvetica, Times New Roman, Boldface, Bookmaster. Without option 1 it is one page that says so. See [The AFP Font Collection page](#the-afp-font-collection-page). Not part of `*STD`. |
 | `*TRAYS` | one per drawer | Paper trays: one page for each drawer of `TRAYS`, set with the record-level DDS keyword `DRAWER`. Each page says which PCL paper source command the printer of the queue gets for it. See [Paper trays](#paper-trays). Not part of `*STD` or `*ALL`. |
 
 Every page has a header with the job, the output queue and the time, and a footer line that tells you whether the bottom margin survived. Print at 100 %, not "fit to page".
@@ -75,7 +76,7 @@ The pages of the sample PDF at 100 dpi; click one for the full size.
 | **F4 on the output queue** | **F1 help on every field** |
 | ![Output queue list](docs/img/panel-outq-list.png) | ![Help](docs/img/panel-help.png) |
 
-*5250 displays on PUB400.COM. The panel shows a remote output queue with `MFRTYPMDL(*HP4000)`, the PCL paper source command of each drawer and, after Enter, the page size and output bin commands. On the panel, F10 shows notes on colours and HP printers.*
+*5250 displays on PUB400.COM. The panel is shown after Enter with the output queue of the job; for a printer queue it also shows the printer, the PCL paper source command of each drawer and, after Enter, the page size and output bin commands. On the panel, F10 shows notes on colours and HP printers.*
 
 ## Using it
 
@@ -101,7 +102,7 @@ With an output queue (or `*JOB`) the pages are printed at once, also in batch. T
 | Parameter | Values |
 |---|---|
 | `OUTQ` | `*PANEL` (default), `*JOB`, or *library*/*queue* |
-| `SECTIONS` | `*STD` (default: all but `*BARCODES` and `*TRAYS`, 9 pages), `*ALL` (all but `*TRAYS`, 10 pages), or a list of `*PALETTE *RESOURCES *ATTR *GRAPHICS *IMAGES *UNICODE *BARCODES *TRAYS` |
+| `SECTIONS` | `*STD` (default: all but `*BARCODES` and `*TRAYS`, 9 pages), `*ALL` (all but `*TRAYS`, 11 pages, 12 with 5733-B45 option 1), or a list of `*PALETTE *RESOURCES *ATTR *GRAPHICS *IMAGES *UNICODE *BARCODES *TRAYS *FONTCOL` |
 | `COPIES` | 1-99 |
 | `HOLD` | `*NO`, `*YES` |
 | `DUPLEX` | `*NO`, `*YES`, `*TUMBLE` |
@@ -185,6 +186,26 @@ A PCL capture with such a table and `TRAYS(1 207 2)` gave `&l1H`, `&l7H`, `&l4H`
 
 To see the codes without a printer: `OVRPRTF FILE(PRTAFPTSTP) TOSTMF('/home/me/trays.pcl') WSCST(QSYS/QWPHPLSRE)`, run `PRTAFPTST OUTQ(*JOB) SECTIONS(*TRAYS)`, and look for `ESC&l` in the file (`H` paper source, `A` page size, `G` output bin).
 
+## The AFP Font Collection page
+
+`SECTIONS(*FONTCOL)` (also part of `*ALL`) shows what the free AFP Font Collection for IBM i (5733-B45) adds. A `FONT(fgid)` keyword names a typeface only by number, and every printer or transform picks its own font for it: Transform Services, for one, draws Prestige, Letter Gothic, Orator and OCR-A/B all with Courier. A `FNTCHRSET` keyword can name the outline font of the typeface itself, and option 1 of 5733-B45 has them in library QFNT18:
+
+| FGID (`FONT`) | Outline (`FNTCHRSET`, QFNT18) |
+|---|---|
+| 11, 46, 18 Courier | CZ4200, CZ4400, CZ4300 |
+| 12, 111, 112 Prestige | CZ7200, CZ7400, CZ7300 |
+| 87, 110 Letter Gothic | CZ5200, CZ5400 |
+| 19 OCR-A, 3 OCR-B | CZ920A (code page T1000892), CZ920B (T1000893) |
+| 2304, 2305 Helvetica | CZH200, CZH400 |
+| 2308, 2310 Times New Roman | CZN200, CZN300 |
+| 159 Boldface | CZ8400 |
+
+The page prints each FGID row and, under it, the outline row of the same typeface and size, so the difference shows at once.
+
+![The AFP Font Collection page: FGID rows and QFNT18 outline rows](docs/img/page-fontcol.png)
+
+*Sections K and L of the page on an IBM i 7.5 with 5733-B45 option 1, converted with `CPYSPLF ... WSCST(*PDF)`: the FGID rows (Prestige, Letter Gothic, OCR-A, OCR-B...) all come out in Courier, the outline rows below them in their own typeface.* On IBM i 7.5 with option 1 installed, Transform Services put every outline into the PDF as an embedded Type 1 font (Prestige, LetterGothic, OCR-A, OCR-B, Boldface...), while the FGID rows stayed standard PDF fonts (Courier, Helvetica, Times) that are not embedded. The first part of the page lists which options of 5733-B45 are installed (libraries QFNTB45, QFNT18, QFNT68, QFNT16, QFNT17, QFNT67); without option 1 the page says so and stops there.
+
 ## Requirements
 
 - IBM i 7.4 or later, with an SQL PTF group (Db2 PTF group) recent enough for `QSYS2.IFS_WRITE_BINARY` and `QSYS2.IFS_READ_BINARY` (7.4 TR5 or later).
@@ -192,6 +213,7 @@ To see the codes without a printer: `OVRPRTF FILE(PRTAFPTSTP) TOSTMF('/home/me/t
 - For `UNISCRIPT`: option 39 (ICU).
 - For the PDF: 5770-TS1 option 1 (Transform Services).
 - For `FNTCHRSET` and `CDEFNT`: the font library QFNTCPL (5770-SS1 option 8, AFP compatibility fonts).
+- For the outline rows of `*FONTCOL`: 5733-B45 (AFP Font Collection for IBM i) option 1, library QFNT18. IBM supplies it at no charge.
 
 Without these the pages still print; the rows that need them show missing characters.
 
@@ -199,11 +221,11 @@ Without these the pages still print; the rows that need them show missing charac
 
 1. Download `prtafptst-<version>-objects.savf` from the [release page](https://github.com/cesco030/PRTAFPTST/releases/latest).
 2. Create a save file and copy the download into it in binary. Either way works:
-   - FTP in binary mode: `put prtafptst-1.2.1-objects.savf MYLIB/PRTAFPTST`;
+   - FTP in binary mode: `put prtafptst-1.3.0-objects.savf MYLIB/PRTAFPTST`;
    - copy the file to the IFS, then run
      ```
      CRTSAVF FILE(QGPL/PRTAFPTST)
-     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.2.1-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
+     CPYFRMSTMF FROMSTMF('/home/me/prtafptst-1.3.0-objects.savf') TOMBR('/QSYS.LIB/QGPL.LIB/PRTAFPTST.FILE') MBROPT(*REPLACE) CVTDTA(*NONE)
      ```
 3. Restore the objects into a library of your choice:
    ```
@@ -272,11 +294,12 @@ What the pages show on IBM i 7.5 (PUB400.COM, Transform Services) and on HP prin
 
 - **Host Print Transform (PCL printers)** prints only the named colours `BLK BLU BRN GRN PNK RED TRQ YLW` in colour (PTOCA "set text colour"). `*RGB`, `*CMYK`, `*CIELAB` and `*HIGHLIGHT` print black, the grey scale too. JPEG and TIFF images keep their colours. `CHRSIZ` is ignored. Every page is sent as a 300 dpi raster, so the printer's own fonts are never used.
 - **The IBM i PDF (Transform Services)**:
-  - **Fonts:** FGID fonts become the base 14 PDF fonts and are not embedded. The WT TrueType fonts are embedded whole, which is why the sample PDF is about 7 MB. Chinese, Japanese and Korean go to Adobe Asian fonts that are not embedded, so the viewer needs its Asian font pack.
+  - **Fonts:** FGID fonts become the base 14 PDF fonts and are not embedded, also when the AFP Font Collection (5733-B45) is installed; every monospaced FGID, Prestige, Gothic, Orator and OCR included, becomes Courier. Outline fonts named with `FNTCHRSET` (QFNT18) are embedded as Type 1 fonts with their own typeface. The WT TrueType fonts are embedded whole, which is why the sample PDF is about 7 MB. Chinese, Japanese and Korean go to Adobe Asian fonts that are not embedded, so the viewer needs its Asian font pack.
   - **Ignored keywords:** Transform Services ignores `UNISCRIPT`. Arabic, Hebrew and Hindi come out unshaped and left to right, although the same spooled file prints correctly through Host Print Transform. Pre-shaped Arabic and Hebrew (presentation forms, visual order) come out right in both.
   - **Code page of FGID text:** for FGID fonts Transform Services uses the code page of system value QCHRID, whatever the `CHRID` of the printer file says. PRTAFPTST converts its text to that code page, and the PDF of a system with code page 273 has no euro sign in the FGID rows.
 - **Page size and output bin**: Host Print Transform sends the PCL page size only for page sizes in its table (landscape A4 got none), and the output bin of `OUTBIN` (`*DEVD` = automatic). See [Page size and output bin](#page-size-and-output-bin).
 - **Paper trays**: Host Print Transform turns the drawer into the PCL paper source command of the printer type's table, and the IBM tables differ (drawer 1 is `&l4H` on `*HP4000` and `&l1H` on `*HPCOLORLJ`). See [Paper trays](#paper-trays).
+- **Font names in the PDF**: Transform Services writes the two OCR outline fonts (CZ920A, CZ920B) with an empty font name, and calls both the embedded Courier outline (CZ4200) and the non-embedded Courier of the FGID rows "Courier". Some PDF viewers keep fonts by name and then draw FGID rows with the wrong font, for example OCR letters in the `FONT(19)` row. Look at the font list of the document (the FGID rows use a Courier that is "not embedded") or open the file in a second viewer before drawing conclusions.
 - **Coded fonts** of QFNTCPL (`X0...`) bring their own base code page, so accented letters and the euro sign are missing there by design.
 
 ## Licence
